@@ -1,4 +1,4 @@
-export default class BarController extends DatasetController {
+export default class BarController extends DatasetControllers {
     static id: string;
     /**
      * @type {any}
