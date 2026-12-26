@@ -20,13 +20,17 @@ if (isset($_GET["delete"])) {
         $used->bind_param("i", $deleteId);
         $used->execute();
         $usedCount = (int) $used->get_result()->fetch_assoc()["total"];
+        $sold = $con->prepare("SELECT COUNT(*) AS total FROM sales_lines WHERE item_id = ?");
+        $sold->bind_param("i", $deleteId);
+        $sold->execute();
+        $soldCount = (int) $sold->get_result()->fetch_assoc()["total"];
         $stock = $con->prepare("SELECT qty_on_hand FROM stock WHERE item_id = ?");
         $stock->bind_param("i", $deleteId);
         $stock->execute();
         $stockRow = $stock->get_result()->fetch_assoc();
         $qtyOnHand = $stockRow ? (float) $stockRow["qty_on_hand"] : 0;
-        if ($usedCount > 0 || $qtyOnHand > 0) {
-            $_SESSION["item_error"] = "This item is used on a purchase or still has stock and cannot be deleted";
+        if ($usedCount > 0 || $soldCount > 0 || $qtyOnHand > 0) {
+            $_SESSION["item_error"] = "This item is used on a purchase or sale, or still has stock, and cannot be deleted";
         } else {
             $con->begin_transaction();
             $clearStock = $con->prepare("DELETE FROM stock WHERE item_id = ?");

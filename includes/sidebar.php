@@ -2,9 +2,10 @@
   <?php
     $currentPage = basename($_SERVER['PHP_SELF']);
     $masterType = isset($_GET['type']) ? $_GET['type'] : '';
-    $masterPages = array('supplier-master.php', 'name-master.php', 'addless-master.php', 'item-master.php');
+    $masterPages = array('supplier-master.php', 'customer-master.php', 'salesman-master.php', 'name-master.php', 'addless-master.php', 'item-master.php');
     $mastersOpen = in_array($currentPage, $masterPages, true);
     $purchaseOpen = in_array($currentPage, array('purchase-entry.php', 'purchase-list.php', 'purchase-print.php'), true);
+    $salesOpen = in_array($currentPage, array('sales-entry.php', 'sales-list.php', 'sales-print.php'), true);
   ?>
   <aside id="sidebar" class="sidebar">
 
@@ -28,8 +29,13 @@
             </a>
           </li>
           <li>
-            <a href="">
+            <a href="<?php echo BASE_URL; ?>pages/masters/customer-master.php" class="<?php echo $currentPage === 'customer-master.php' ? 'active' : ''; ?>">
               <i class="bi bi-circle"></i><span>Customers</span>
+            </a>
+          </li>
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/masters/salesman-master.php" class="<?php echo $currentPage === 'salesman-master.php' ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>Salesman</span>
             </a>
           </li>
           <?php
@@ -89,18 +95,17 @@
       </li>
 
       <li class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#sales-nav" data-bs-toggle="collapse" href="#">
+        <a class="nav-link <?php echo $salesOpen ? '' : 'collapsed'; ?>" data-bs-target="#sales-nav" data-bs-toggle="collapse" href="#">
           <i class="bi bi-journal-text"></i><span>Sales</span><i class="bi bi-chevron-down ms-auto"></i>
         </a>
-        <ul id="sales-nav" class="nav-content collapse" data-bs-parent="#sidebar-nav">
+        <ul id="sales-nav" class="nav-content collapse <?php echo $salesOpen ? 'show' : ''; ?>" data-bs-parent="#sidebar-nav">
           <li>
-            <a href="forms-elements.html">
+            <a href="<?php echo BASE_URL; ?>pages/sales/sales-entry.php" class="<?php echo $currentPage === 'sales-entry.php' ? 'active' : ''; ?>">
               <i class="bi bi-circle"></i><span>Billing</span>
             </a>
           </li>
-          
           <li>
-            <a href="forms-editors.html">
+            <a href="<?php echo BASE_URL; ?>pages/sales/sales-list.php" class="<?php echo ($currentPage === 'sales-list.php' || $currentPage === 'sales-print.php') ? 'active' : ''; ?>">
               <i class="bi bi-circle"></i><span>Reports</span>
             </a>
           </li>
