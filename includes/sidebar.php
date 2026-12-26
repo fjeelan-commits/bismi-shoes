@@ -5,9 +5,9 @@
     $masterPages = array('supplier-master.php', 'customer-master.php', 'salesman-master.php', 'name-master.php', 'addless-master.php', 'item-master.php');
     $mastersOpen = in_array($currentPage, $masterPages, true);
     $purchaseOpen = in_array($currentPage, array('purchase-entry.php', 'purchase-list.php', 'purchase-print.php'), true);
-    $salesOpen = in_array($currentPage, array('sales-entry.php', 'sales-list.php', 'sales-print.php'), true);
-    $reportsOpen = in_array($currentPage, array('gst-reports.php', 'attribute-wise-reports.php', 'day-wise-reports.php'), true);
-    $gstPages = ['gst-reports.php']; // add more GST report filenames here later
+    $salesOpen = in_array($currentPage, array('sales-entry.php', 'sales-list.php', 'sales-print.php', 'day-wise-reports.php'), true);
+    $reportsOpen = in_array($currentPage, array('gstr1-reports.php', 'gst3b-reports.php', 'attribute-wise-reports.php'), true);
+    $gstPages = array('gstr1-reports.php', 'gst3b-reports.php');
     $gstOpen = in_array($currentPage, $gstPages, true);
     $reportsOpen = $reportsOpen || $gstOpen;
   ?>
@@ -151,14 +151,14 @@
           data-bs-parent="#reports-nav">
         <li>
           <a href="<?php echo BASE_URL; ?>pages/reports/gstr1-reports.php"
-             class="<?php echo $currentPage === 'gst-reports.php' ? 'active' : ''; ?>">
+             class="<?php echo $currentPage === 'gstr1-reports.php' ? 'active' : ''; ?>">
             <i class="bi bi-circle"></i>
             <span>GSTR1</span>
           </a>
         </li>
         <li>
           <a href="<?php echo BASE_URL; ?>pages/reports/gst3b-reports.php"
-             class="<?php echo $currentPage === 'gst-reports.php' ? 'active' : ''; ?>">
+             class="<?php echo $currentPage === 'gst3b-reports.php' ? 'active' : ''; ?>">
             <i class="bi bi-circle"></i>
             <span>GSTR3B</span>
           </a>
