@@ -6,6 +6,10 @@
     $mastersOpen = in_array($currentPage, $masterPages, true);
     $purchaseOpen = in_array($currentPage, array('purchase-entry.php', 'purchase-list.php', 'purchase-print.php'), true);
     $salesOpen = in_array($currentPage, array('sales-entry.php', 'sales-list.php', 'sales-print.php'), true);
+    $reportsOpen = in_array($currentPage, array('gst-reports.php', 'attribute-wise-reports.php', 'day-wise-reports.php'), true);
+    $gstPages = ['gst-reports.php']; // add more GST report filenames here later
+    $gstOpen = in_array($currentPage, $gstPages, true);
+    $reportsOpen = $reportsOpen || $gstOpen;
   ?>
   <aside id="sidebar" class="sidebar">
 
@@ -109,8 +113,97 @@
               <i class="bi bi-circle"></i><span>Reports</span>
             </a>
           </li>
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/sales/day-wise-reports.php" class="<?php echo ($currentPage === 'day-wise-reports.php') ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>Day Wise</span>
+            </a>
+          </li>
         </ul>
       </li>
+
+      <li class="nav-item">
+  <a class="nav-link <?php echo $reportsOpen ? '' : 'collapsed'; ?>"
+     data-bs-target="#reports-nav"
+     data-bs-toggle="collapse"
+     aria-expanded="<?php echo $reportsOpen ? 'true' : 'false'; ?>"
+     href="#">
+    <i class="bi bi-journal-text"></i>
+    <span>Miscellaneous Reports</span>
+    <i class="bi bi-chevron-down ms-auto"></i>
+  </a>
+
+  <ul id="reports-nav"
+      class="nav-content collapse <?php echo $reportsOpen ? 'show' : ''; ?>"
+      data-bs-parent="#sidebar-nav">
+    <li>
+      <a class="nav-link <?php echo $gstOpen ? '' : 'collapsed'; ?>"
+         data-bs-target="#gst-reports-nav"
+         data-bs-toggle="collapse"
+         aria-expanded="<?php echo $gstOpen ? 'true' : 'false'; ?>"
+         href="#">
+        <i class="bi bi-circle"></i>
+        <span>GST</span>
+        <i class="bi bi-chevron-down ms-auto"></i>
+      </a>
+
+      <ul id="gst-reports-nav"
+          class="nav-content collapse ps-3 <?php echo $gstOpen ? 'show' : ''; ?>"
+          data-bs-parent="#reports-nav">
+        <li>
+          <a href="<?php echo BASE_URL; ?>pages/reports/gstr1-reports.php"
+             class="<?php echo $currentPage === 'gst-reports.php' ? 'active' : ''; ?>">
+            <i class="bi bi-circle"></i>
+            <span>GSTR1</span>
+          </a>
+        </li>
+        <li>
+          <a href="<?php echo BASE_URL; ?>pages/reports/gst3b-reports.php"
+             class="<?php echo $currentPage === 'gst-reports.php' ? 'active' : ''; ?>">
+            <i class="bi bi-circle"></i>
+            <span>GSTR3B</span>
+          </a>
+        </li>
+      </ul>
+    </li>
+
+    <li>
+      <a href="<?php echo BASE_URL; ?>pages/reports/attribute-wise-reports.php"
+         class="<?php echo $currentPage === 'attribute-wise-reports.php' ? 'active' : ''; ?>">
+        <i class="bi bi-circle"></i>
+        <span>Attribute Wise Reports</span>
+      </a>
+    </li>
+  </ul>
+</li>
+
+      <!-- <li class="nav-item">
+        <a class="nav-link <?php echo $reportsOpen ? '' : 'collapsed'; ?>" data-bs-target="#reports-nav" data-bs-toggle="collapse" href="#">
+          <i class="bi bi-journal-text"></i><span>Miscellaneous Reports</span><i class="bi bi-chevron-down ms-auto"></i>
+        </a>
+        <ul id="reports-nav" class="nav-content collapse <?php echo $reportsOpen ? 'show' : ''; ?>" data-bs-parent="#sidebar-nav">
+          
+          <li>
+            <a href="#" data-bs-target="#gst-reports-nav" data-bs-toggle="collapse" class="<?php echo $currentPage === 'gst-reports.php' ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>GST</span>
+            </a>
+            <ul id="gst-reports-nav" class="nav-content collapse <?php echo $currentPage === 'gst-reports.php' ? 'show' : ''; ?>" data-bs-parent="#sidebar-nav">
+              <li>
+                <a href="<?php echo BASE_URL; ?>pages/reports/gst-reports.php" class="<?php echo $currentPage === 'gst-reports.php' ? 'active' : ''; ?>">
+                  <i class="bi bi-circle"></i><span>GSTR1</span>
+                </a>
+              </li>
+            </ul>
+          </li>
+
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/reports/attribute-wise-reports.php" class="<?php echo ($currentPage === 'attribute-wise-reports.php') ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>Attribute Wise Reports</span>
+            </a>
+          </li>
+          
+        </ul>
+      </li> -->
+
 
       <!-- End Forms Nav -->
 

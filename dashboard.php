@@ -10,6 +10,11 @@ $purchaseToday = $con->query("SELECT COALESCE(SUM(net_amount),0) AS net FROM pur
 if ($purchaseToday) {
   $todayPurchaseNet = number_format((float) $purchaseToday->fetch_assoc()["net"], 2);
 }
+$todaySalesNet = "0.00";
+$salesToday = $con->query("SELECT COALESCE(SUM(bill_amount),0) AS net FROM sales_header WHERE bill_date = CURDATE()");
+if ($salesToday) {
+  $todaySalesNet = number_format((float) $salesToday->fetch_assoc()["net"], 2);
+}
 include(DIR_URL."includes/header.php");
 include(DIR_URL."includes/navbar.php");
 include(DIR_URL."includes/sidebar.php");
@@ -87,14 +92,14 @@ include(DIR_URL."includes/sidebar.php");
                 </div>
 
                 <div class="card-body">
-                  <h5 class="card-title">Sales <span>| This Month</span></h5>
+                  <h5 class="card-title">Sales <span>| Today</span></h5>
 
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
                       <i class="bi bi-currency-dollar"></i>
                     </div>
                     <div class="ps-3">
-                      <h6>0</h6>
+                      <h6><?php echo htmlspecialchars($todaySalesNet, ENT_QUOTES, "UTF-8"); ?></h6>
                       <span class="text-success small pt-1 fw-bold">0%</span> <span class="text-muted small pt-2 ps-1">increase</span>
 
                     </div>

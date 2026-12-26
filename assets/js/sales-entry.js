@@ -1,0 +1,550 @@
+(function () {
+  var cfg = window.SALES_ENTRY;
+  if (!cfg) {
+    return;
+  }
+
+  var form = document.getElementById("salesForm");
+  var saleBody = document.querySelector("#saleTable tbody");
+  var returnBody = document.querySelector("#returnTable tbody");
+  var modal = document.getElementById("lookupModal");
+  var lookupTitle = document.getElementById("lookupTitle");
+  var lookupFilter = document.getElementById("lookupFilter");
+  var lookupResults = document.getElementById("lookupResults");
+  var lookupTimer = null;
+  var lookupState = null;
+  var saleIndex = 0;
+  var returnIndex = 0;
+  var cashTouched = cfg.state.locked === true;
+
+  function money(value) {
+    var number = parseFloat(value);
+    if (isNaN(number)) {
+      return 0;
+    }
+    return Math.round(number * 100) / 100;
+  }
+
+  function moneyText(value) {
+    return money(value).toFixed(2);
+  }
+
+  function fieldName(group, index, name) {
+    return group + "[" + index + "][" + name + "]";
+  }
+
+  function input(className, name, value, options) {
+    var el = document.createElement("input");
+    el.className = "form-control form-control-sm " + className;
+    if (name) {
+      el.name = name;
+    }
+    el.value = value == null ? "" : value;
+    if (options && options.readOnly) {
+      el.readOnly = true;
+      el.tabIndex = -1;
+    }
+    if (options && options.type) {
+      el.type = options.type;
+      if (options.type === "number") {
+        el.step = "0.01";
+        el.min = options.min != null ? options.min : "0";
+      }
+    }
+    return el;
+  }
+
+  function appendCell(tr, el) {
+    var td = document.createElement("td");
+    td.appendChild(el);
+    tr.appendChild(td);
+  }
+
+  function addLine(body, group, data) {
+    data = data || {};
+    var index = group === "returns" ? returnIndex++ : saleIndex++;
+    var tr = document.createElement("tr");
+    tr.innerHTML = "<td class=\"sno\"></td>";
+    appendCell(tr, input("js-barcode", fieldName(group, index, "barcode"), data.barcode || ""));
+    appendCell(tr, input("js-description", fieldName(group, index, "description"), data.description || "", { readOnly: true }));
+    appendCell(tr, input("js-hsn", fieldName(group, index, "hsn"), data.hsn || "", { readOnly: true }));
+    appendCell(tr, input("js-tax", fieldName(group, index, "tax"), data.tax || data.tax_name || "", { readOnly: true }));
+    appendCell(tr, input("js-mrp", fieldName(group, index, "mrp"), data.mrp || "", { readOnly: true }));
+    appendCell(tr, input("js-selling text-end", fieldName(group, index, "selling_price"), data.selling_price || "", { type: "number" }));
+    appendCell(tr, input("js-land text-end", fieldName(group, index, "land_cost"), data.land_cost || "", { type: "number", readOnly: true }));
+    appendCell(tr, input("js-qty text-end", fieldName(group, index, "qty"), data.qty || "", { type: "number" }));
+    appendCell(tr, input("js-amount text-end", null, data.amount || "", { readOnly: true }));
+    appendCell(tr, input("js-share text-end", null, data.discount_share || "", { readOnly: true }));
+    appendCell(tr, input("js-taxable text-end", null, data.taxable || "", { readOnly: true }));
+    appendCell(tr, input("js-cgst text-end", null, data.cgst || "", { readOnly: true }));
+    appendCell(tr, input("js-sgst text-end", null, data.sgst || "", { readOnly: true }));
+    appendCell(tr, input("js-igst text-end", null, data.igst || "", { readOnly: true }));
+    appendCell(tr, input("js-profit text-end", null, data.profit_amount || "", { readOnly: true }));
+    appendCell(tr, input("js-profit-pct text-end", null, data.profit_percent || "", { readOnly: true }));
+    appendCell(tr, input("js-item-id", fieldName(group, index, "item_id"), data.item_id || "", { readOnly: true }));
+    var td = document.createElement("td");
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-sm btn-outline-danger js-remove";
+    button.textContent = "x";
+    td.appendChild(button);
+    tr.appendChild(td);
+    body.appendChild(tr);
+    renumber(body);
+  }
+
+  function renumber(body) {
+    var rows = body.querySelectorAll("tr");
+    for (var i = 0; i < rows.length; i++) {
+      rows[i].querySelector(".sno").textContent = String(i + 1);
+    }
+  }
+
+  function rowOf(el) {
+    return el.closest("tr");
+  }
+
+  function valueOf(row, selector) {
+    var el = row.querySelector(selector);
+    return el ? el.value.trim() : "";
+  }
+
+  function setText(row, selector, value) {
+    var el = row.querySelector(selector);
+    if (el) {
+      el.value = value;
+    }
+  }
+
+  function normState(state) {
+    var value = String(state || "").trim().toLowerCase().replace(/\s+/g, " ");
+    if (value === "tn" || value === "tamilnadu" || value === "tamil nadu") {
+      return "tamil nadu";
+    }
+    return value;
+  }
+
+  function isLocal() {
+    var customer = normState(document.getElementById("customer_state").value);
+    if (customer === "") {
+      return true;
+    }
+    return customer === normState(cfg.shopState);
+  }
+
+  function taxRate(name) {
+    var match = String(name || "").match(/(\d+(?:\.\d+)?)/);
+    return match ? parseFloat(match[1]) : 0;
+  }
+
+  function splitTax(inclusive, rate, local) {
+    var net = money(inclusive);
+    var taxable = money(net / (1 + (rate / 100)));
+    var gst = money(net - taxable);
+    if (local) {
+      var cgst = money(gst / 2);
+      return { taxable: taxable, cgst: cgst, sgst: money(gst - cgst), igst: 0 };
+    }
+    return { taxable: taxable, cgst: 0, sgst: 0, igst: gst };
+  }
+
+  function sideLines(body) {
+    var rows = body.querySelectorAll("tr");
+    var lines = [];
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      var amount = 0;
+      var selling = money(valueOf(row, ".js-selling"));
+      var qty = money(valueOf(row, ".js-qty"));
+      var land = money(valueOf(row, ".js-land"));
+      if (valueOf(row, ".js-selling") !== "" && valueOf(row, ".js-qty") !== "") {
+        amount = money(selling * qty);
+        setText(row, ".js-amount", moneyText(amount));
+      } else {
+        setText(row, ".js-amount", "");
+      }
+      var profit = money((selling - land) * qty);
+      var profitPct = selling > 0 ? money(((selling - land) / selling) * 100) : 0;
+      if (valueOf(row, ".js-item-id") !== "" && qty > 0) {
+        setText(row, ".js-profit", moneyText(profit));
+        setText(row, ".js-profit-pct", moneyText(profitPct));
+      }
+      lines.push({ row: row, amount: amount, active: valueOf(row, ".js-item-id") !== "" && qty > 0 });
+    }
+    return lines;
+  }
+
+  function finishSide(lines, percentRaw, othersRaw) {
+    var gross = 0;
+    var last = -1;
+    for (var i = 0; i < lines.length; i++) {
+      if (!lines[i].active) {
+        continue;
+      }
+      gross = money(gross + lines[i].amount);
+      if (lines[i].amount > 0) {
+        last = i;
+      }
+    }
+    var percent = money(percentRaw);
+    if (percent < 0) {
+      percent = 0;
+    }
+    if (percent > 100) {
+      percent = 100;
+    }
+    var discount = money(gross * percent / 100);
+    if (discount > gross) {
+      discount = gross;
+    }
+    var shares = [];
+    var assigned = 0;
+    for (var j = 0; j < lines.length; j++) {
+      shares[j] = 0;
+    }
+    if (gross > 0 && discount > 0 && last >= 0) {
+      for (var k = 0; k < lines.length; k++) {
+        if (!lines[k].active || lines[k].amount <= 0) {
+          continue;
+        }
+        if (k === last) {
+          shares[k] = money(discount - assigned);
+        } else {
+          shares[k] = money(lines[k].amount / gross * discount);
+          assigned = money(assigned + shares[k]);
+        }
+      }
+    }
+    var local = isLocal();
+    for (var n = 0; n < lines.length; n++) {
+      var row = lines[n].row;
+      if (!lines[n].active) {
+        setText(row, ".js-share", "");
+        setText(row, ".js-taxable", "");
+        setText(row, ".js-cgst", "");
+        setText(row, ".js-sgst", "");
+        setText(row, ".js-igst", "");
+        continue;
+      }
+      var net = money(lines[n].amount - shares[n]);
+      var tax = splitTax(net, taxRate(valueOf(row, ".js-tax")), local);
+      setText(row, ".js-share", moneyText(shares[n]));
+      setText(row, ".js-taxable", moneyText(tax.taxable));
+      setText(row, ".js-cgst", moneyText(tax.cgst));
+      setText(row, ".js-sgst", moneyText(tax.sgst));
+      setText(row, ".js-igst", moneyText(tax.igst));
+    }
+    var others = money(othersRaw);
+    return {
+      gross: gross,
+      discount: discount,
+      amount: money(gross - discount + others),
+      count: lines.filter(function (line) { return line.active; }).length
+    };
+  }
+
+  function recalc() {
+    var sale = finishSide(sideLines(saleBody), document.getElementById("sale_discount_percent").value, document.getElementById("sale_others").value);
+    var returned = finishSide(sideLines(returnBody), document.getElementById("return_discount_percent").value, document.getElementById("return_others").value);
+    var bill = money(sale.amount - returned.amount);
+    document.getElementById("saleGross").textContent = moneyText(sale.gross);
+    document.getElementById("saleDiscount").textContent = moneyText(sale.discount);
+    document.getElementById("saleAmount").textContent = moneyText(sale.amount);
+    document.getElementById("returnGross").textContent = moneyText(returned.gross);
+    document.getElementById("returnDiscount").textContent = moneyText(returned.discount);
+    document.getElementById("returnAmount").textContent = moneyText(returned.amount);
+    document.getElementById("billAmount").textContent = moneyText(bill);
+
+    var cashInput = document.getElementById("pay_cash");
+    var card = money(document.getElementById("pay_card").value);
+    var upi = money(document.getElementById("pay_upi").value);
+    if (!cashTouched) {
+      cashInput.value = moneyText(bill - card - upi);
+    }
+    var paid = money(money(cashInput.value) + card + upi);
+    var note = document.getElementById("billNote");
+    var readyPeople = document.getElementById("customer_id").value !== "" && document.getElementById("salesman_id").value !== "";
+    var hasLine = sale.count + returned.count > 0;
+    var matched = moneyText(paid) === moneyText(bill);
+    if (!hasLine) {
+      note.textContent = "Add a sales or sales return line.";
+      note.className = "small text-muted mb-2";
+    } else if (!readyPeople) {
+      note.textContent = "Choose a customer and a salesman.";
+      note.className = "small text-danger mb-2";
+    } else if (matched) {
+      note.textContent = "Cash, card, and UPI match the bill amount.";
+      note.className = "small text-success mb-2";
+    } else {
+      note.textContent = "Cash, card, and UPI must add up to the bill amount (" + moneyText(bill) + ").";
+      note.className = "small text-danger mb-2";
+    }
+    document.getElementById("saveBill").disabled = !(matched && readyPeople && hasLine);
+  }
+
+  function post(body) {
+    return fetch(cfg.lookupUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    }).then(function (response) {
+      return response.json();
+    }).catch(function () {
+      return { ok: false, error: "Lookup failed" };
+    });
+  }
+
+  function openLookup(state) {
+    lookupState = state;
+    lookupTitle.textContent = state.title;
+    lookupFilter.value = state.q || "";
+    modal.hidden = false;
+    lookupFilter.focus();
+    runLookup();
+  }
+
+  function closeLookup() {
+    modal.hidden = true;
+    lookupState = null;
+    lookupResults.innerHTML = "";
+  }
+
+  function runLookup() {
+    if (!lookupState) {
+      return;
+    }
+    var body = new URLSearchParams();
+    body.set("action", lookupState.action);
+    body.set("q", lookupFilter.value.trim());
+    if (lookupState.barcode) {
+      body.set("barcode", lookupState.barcode);
+    }
+    if (lookupState.mode) {
+      body.set("mode", lookupState.mode);
+    }
+    post(body).then(function (data) {
+      lookupResults.innerHTML = "";
+      if (!data || !data.ok) {
+        lookupResults.textContent = data && data.error ? data.error : "Lookup failed";
+        return;
+      }
+      var rows = data.rows || [];
+      var filter = lookupFilter.value.trim().toLowerCase();
+      if (lookupState.action === "items" && filter !== "") {
+        rows = rows.filter(function (row) {
+          return String(row.description || "").toLowerCase().indexOf(filter) >= 0;
+        });
+      }
+      if (rows.length === 0) {
+        lookupResults.textContent = "No matching records";
+        return;
+      }
+      rows.forEach(function (row) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "lookup-choice";
+        button.textContent = lookupState.label(row);
+        button.addEventListener("click", function () {
+          lookupState.onPick(row);
+          closeLookup();
+          recalc();
+        });
+        lookupResults.appendChild(button);
+      });
+    });
+  }
+
+  function fillItem(row, data) {
+    row.querySelector(".js-barcode").value = data.barcode || "";
+    row.querySelector(".js-description").value = data.description || "";
+    row.querySelector(".js-hsn").value = data.hsn || "";
+    row.querySelector(".js-tax").value = data.tax || "";
+    row.querySelector(".js-mrp").value = data.mrp || "";
+    row.querySelector(".js-selling").value = data.selling_price || "";
+    row.querySelector(".js-land").value = data.land_cost || "";
+    row.querySelector(".js-item-id").value = data.id || "";
+    row.querySelector(".js-qty").focus();
+  }
+
+  function lookupBarcode(inputEl) {
+    var barcode = inputEl.value.trim();
+    if (barcode === "") {
+      return;
+    }
+    var mode = inputEl.closest("tbody") === returnBody ? "return" : "sale";
+    var body = new URLSearchParams();
+    body.set("action", "items");
+    body.set("barcode", barcode);
+    body.set("mode", mode);
+    post(body).then(function (data) {
+      if (data && data.ok && data.rows && data.rows.length > 0) {
+        openLookup({
+          action: "items",
+          title: (mode === "return" ? "Return items for " : "Stock for ") + barcode,
+          barcode: barcode,
+          mode: mode,
+          q: "",
+          label: function (row) {
+            return row.description + " / HSN " + row.hsn + " / " + row.tax + " / MRP " + row.mrp + " / " + row.selling_price + " / On hand " + row.qty_on_hand + " / ID " + row.id;
+          },
+          onPick: function (row) {
+            fillItem(rowOf(inputEl), row);
+          }
+        });
+      } else {
+        window.alert(mode === "return" ? "Item was not found" : "No stock for this barcode");
+      }
+    });
+  }
+
+  function focusNext(inputEl) {
+    var inputs = Array.prototype.slice.call(form.querySelectorAll("input:not([type=hidden]):not([readonly])"));
+    var index = inputs.indexOf(inputEl);
+    if (index >= 0 && inputs[index + 1]) {
+      inputs[index + 1].focus();
+    }
+  }
+
+  function openMaster(url) {
+    window.open(url, "bismiMaster", "width=1000,height=720");
+  }
+
+  form.addEventListener("keydown", function (event) {
+    var target = event.target;
+    if (event.key === "Enter" && target.tagName === "INPUT") {
+      event.preventDefault();
+      if (target.classList.contains("js-barcode")) {
+        lookupBarcode(target);
+      } else {
+        focusNext(target);
+      }
+    }
+    if (event.key === "F2") {
+      event.preventDefault();
+      if (target.id === "customer_name") {
+        openLookup({
+          action: "customers",
+          title: "Customers",
+          q: target.value.trim(),
+          label: function (row) {
+            return row.name + (row.city ? " - " + row.city : "") + (row.state ? ", " + row.state : "");
+          },
+          onPick: function (row) {
+            document.getElementById("customer_name").value = row.name;
+            document.getElementById("customer_id").value = row.id;
+            document.getElementById("customer_state").value = row.state || "";
+          }
+        });
+      } else if (target.id === "salesman_name") {
+        openLookup({
+          action: "salesmen",
+          title: "Salesmen",
+          q: target.value.trim(),
+          label: function (row) { return row.name + (row.contact ? " - " + row.contact : ""); },
+          onPick: function (row) {
+            document.getElementById("salesman_name").value = row.name;
+            document.getElementById("salesman_id").value = row.id;
+          }
+        });
+      }
+    }
+    if (event.key === "F3") {
+      event.preventDefault();
+      if (target.id === "customer_name") {
+        openMaster(cfg.customerForm);
+      } else if (target.id === "salesman_name") {
+        openMaster(cfg.salesmanForm);
+      }
+    }
+  });
+
+  form.addEventListener("input", function (event) {
+    var target = event.target;
+    if (target.id === "customer_name") {
+      document.getElementById("customer_id").value = "";
+      document.getElementById("customer_state").value = "";
+    }
+    if (target.id === "salesman_name") {
+      document.getElementById("salesman_id").value = "";
+    }
+    if (target.classList.contains("js-barcode")) {
+      var row = rowOf(target);
+      row.querySelector(".js-item-id").value = "";
+      row.querySelector(".js-description").value = "";
+      row.querySelector(".js-hsn").value = "";
+      row.querySelector(".js-tax").value = "";
+      row.querySelector(".js-mrp").value = "";
+      row.querySelector(".js-land").value = "";
+    }
+    if (target.id === "pay_cash") {
+      cashTouched = true;
+    }
+    if (target.id === "pay_card" || target.id === "pay_upi") {
+      cashTouched = false;
+    }
+    recalc();
+  });
+
+  form.addEventListener("click", function (event) {
+    var button = event.target.closest(".js-remove");
+    if (!button) {
+      return;
+    }
+    var row = rowOf(button);
+    var body = row.parentNode;
+    if (body.querySelectorAll("tr").length === 1) {
+      var inputs = row.querySelectorAll("input");
+      for (var i = 0; i < inputs.length; i++) {
+        inputs[i].value = "";
+      }
+    } else {
+      row.remove();
+    }
+    renumber(body);
+    recalc();
+  });
+
+  document.getElementById("addSaleRow").addEventListener("click", function () {
+    addLine(saleBody, "sales");
+    recalc();
+  });
+  document.getElementById("addReturnRow").addEventListener("click", function () {
+    addLine(returnBody, "returns");
+    recalc();
+  });
+  document.getElementById("lookupClose").addEventListener("click", closeLookup);
+  modal.addEventListener("click", function (event) {
+    if (event.target === modal) {
+      closeLookup();
+    }
+  });
+  lookupFilter.addEventListener("input", function () {
+    clearTimeout(lookupTimer);
+    lookupTimer = setTimeout(runLookup, 200);
+  });
+  lookupFilter.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeLookup();
+    }
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !modal.hidden) {
+      closeLookup();
+    }
+  });
+
+  var startingSales = cfg.state.sales || [];
+  var startingReturns = cfg.state.returns || [];
+  if (startingSales.length === 0) {
+    addLine(saleBody, "sales");
+  } else {
+    startingSales.forEach(function (line) { addLine(saleBody, "sales", line); });
+  }
+  if (startingReturns.length === 0) {
+    addLine(returnBody, "returns");
+  } else {
+    startingReturns.forEach(function (line) { addLine(returnBody, "returns", line); });
+  }
+  recalc();
+})();

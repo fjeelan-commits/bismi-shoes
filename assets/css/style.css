@@ -1245,6 +1245,10 @@ font-size: 12px;
   padding: 0.2rem 0.35rem;
 }
 
+.entry-grid .js-description {
+  min-width: 220px;
+}
+
 .entry-grid td,
 .entry-grid th {
   vertical-align: middle;

@@ -1,0 +1,368 @@
+<?php
+ob_start();
+include("../../config/config.php");
+include(DIR_URL . "database/dbConnection.php");
+include(DIR_URL . "includes/sales_lib.php");
+purchase_require_login();
+
+$error = "";
+$salesId = isset($_GET["id"]) ? (int) $_GET["id"] : 0;
+$today = date("Y-m-d");
+$shopState = sales_shop_state($con);
+
+$state = array(
+    "sales_id" => 0,
+    "customer_id" => "",
+    "customer_name" => "",
+    "customer_state" => "",
+    "salesman_id" => "",
+    "salesman_name" => "",
+    "bill_no" => sales_preview_bill($con),
+    "bill_date" => $today,
+    "print_bill" => 1,
+    "sale_discount_percent" => "0.00",
+    "sale_others" => "0.00",
+    "return_discount_percent" => "0.00",
+    "return_others" => "0.00",
+    "pay_cash" => "",
+    "pay_card" => "",
+    "pay_upi" => "",
+    "sales" => array(),
+    "returns" => array(),
+    "locked" => false,
+);
+
+$cash = $con->query("SELECT cust_id, customer_name, state FROM customer_master WHERE customer_name = 'Cash' LIMIT 1");
+if ($cash && ($cashRow = $cash->fetch_assoc())) {
+    $state["customer_id"] = (int) $cashRow["cust_id"];
+    $state["customer_name"] = $cashRow["customer_name"];
+    $state["customer_state"] = $cashRow["state"];
+}
+
+function sales_posted_lines($rows) {
+    $lines = array();
+    if (!is_array($rows)) {
+        return $lines;
+    }
+    foreach ($rows as $line) {
+        if (is_array($line)) {
+            $lines[] = $line;
+        }
+    }
+    return $lines;
+}
+
+if (isset($_POST["save"])) {
+    $result = sales_save($con, $_POST);
+    if ($result["ok"]) {
+        $_SESSION["sales_success"] = "Bill saved";
+        $target = "sales-list.php";
+        if (!empty($result["print"])) {
+            $target = "sales-print.php?id=" . (int) $result["id"] . "&autoprint=1";
+        }
+        header("Location: " . BASE_URL . "pages/sales/" . $target);
+        exit;
+    }
+    $error = $result["error"];
+    $salesId = isset($_POST["sales_id"]) ? (int) $_POST["sales_id"] : 0;
+    $state["sales_id"] = $salesId;
+    $state["customer_id"] = isset($_POST["customer_id"]) ? (int) $_POST["customer_id"] : "";
+    $state["customer_name"] = isset($_POST["customer_name"]) ? trim($_POST["customer_name"]) : "";
+    $state["customer_state"] = isset($_POST["customer_state"]) ? trim($_POST["customer_state"]) : "";
+    $state["salesman_id"] = isset($_POST["salesman_id"]) ? (int) $_POST["salesman_id"] : "";
+    $state["salesman_name"] = isset($_POST["salesman_name"]) ? trim($_POST["salesman_name"]) : "";
+    $state["print_bill"] = (isset($_POST["print_bill"]) && (string) $_POST["print_bill"] === "1") ? 1 : 0;
+    $state["sale_discount_percent"] = isset($_POST["sale_discount_percent"]) ? trim($_POST["sale_discount_percent"]) : "0.00";
+    $state["sale_others"] = isset($_POST["sale_others"]) ? trim($_POST["sale_others"]) : "0.00";
+    $state["return_discount_percent"] = isset($_POST["return_discount_percent"]) ? trim($_POST["return_discount_percent"]) : "0.00";
+    $state["return_others"] = isset($_POST["return_others"]) ? trim($_POST["return_others"]) : "0.00";
+    $state["pay_cash"] = isset($_POST["pay_cash"]) ? trim($_POST["pay_cash"]) : "";
+    $state["pay_card"] = isset($_POST["pay_card"]) ? trim($_POST["pay_card"]) : "";
+    $state["pay_upi"] = isset($_POST["pay_upi"]) ? trim($_POST["pay_upi"]) : "";
+    $state["sales"] = sales_posted_lines(isset($_POST["sales"]) ? $_POST["sales"] : array());
+    $state["returns"] = sales_posted_lines(isset($_POST["returns"]) ? $_POST["returns"] : array());
+    if ($salesId > 0) {
+        $existing = sales_fetch($con, $salesId);
+        if ($existing) {
+            $state["bill_no"] = $existing["bill_no"];
+            $state["bill_date"] = $existing["bill_date"];
+            $state["locked"] = true;
+        }
+    }
+} elseif ($salesId > 0) {
+    $existing = sales_fetch($con, $salesId);
+    if (!$existing) {
+        $_SESSION["sales_error"] = "Sales bill was not found";
+        header("Location: " . BASE_URL . "pages/sales/sales-list.php");
+        exit;
+    }
+    $state["sales_id"] = (int) $existing["id"];
+    $state["customer_id"] = (int) $existing["customer_id"];
+    $state["customer_name"] = $existing["customer_name"];
+    $state["customer_state"] = $existing["customer_state"];
+    $state["salesman_id"] = (int) $existing["salesman_id"];
+    $state["salesman_name"] = $existing["salesman_name"];
+    $state["bill_no"] = $existing["bill_no"];
+    $state["bill_date"] = $existing["bill_date"];
+    $state["print_bill"] = (int) $existing["print_bill"];
+    $state["sale_discount_percent"] = $existing["sale_discount_percent"];
+    $state["sale_others"] = $existing["sale_others"];
+    $state["return_discount_percent"] = $existing["return_discount_percent"];
+    $state["return_others"] = $existing["return_others"];
+    $state["pay_cash"] = $existing["payments"]["cash"];
+    $state["pay_card"] = $existing["payments"]["card"];
+    $state["pay_upi"] = $existing["payments"]["upi"];
+    $state["sales"] = $existing["sales"];
+    $state["returns"] = $existing["returns"];
+    $state["locked"] = true;
+}
+
+include(DIR_URL . "includes/header.php");
+include(DIR_URL . "includes/navbar.php");
+include(DIR_URL . "includes/sidebar.php");
+?>
+
+<main id="main" class="main">
+  <div class="pagetitle d-flex justify-content-between align-items-center">
+    <div>
+      <h1><?php echo $state["locked"] ? "Edit Bill" : "Sales Billing"; ?></h1>
+      <nav>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="<?php echo BASE_URL; ?>dashboard.php">Home</a></li>
+          <li class="breadcrumb-item"><a href="sales-list.php">Bills</a></li>
+          <li class="breadcrumb-item active">Billing</li>
+        </ol>
+      </nav>
+    </div>
+    <a class="btn btn-outline-secondary" href="sales-list.php">Bill list</a>
+  </div>
+
+  <section class="section">
+    <?php if ($error !== "") { ?>
+      <div class="alert alert-danger bg-danger text-light border-0" role="alert"><?php echo sales_h($error); ?></div>
+    <?php } ?>
+
+    <form id="salesForm" method="post" action="sales-entry.php<?php echo $state["sales_id"] ? "?id=" . (int) $state["sales_id"] : ""; ?>" autocomplete="off">
+      <input type="hidden" name="sales_id" value="<?php echo (int) $state["sales_id"]; ?>">
+      <input type="hidden" name="customer_id" id="customer_id" value="<?php echo sales_h($state["customer_id"]); ?>">
+      <input type="hidden" name="customer_state" id="customer_state" value="<?php echo sales_h($state["customer_state"]); ?>">
+      <input type="hidden" name="salesman_id" id="salesman_id" value="<?php echo sales_h($state["salesman_id"]); ?>">
+
+      <div class="card">
+        <div class="card-body">
+          <div class="row g-3 mt-1">
+            <div class="col-lg-4">
+              <label for="customer_name" class="form-label">Customer</label>
+              <input type="text" name="customer_name" id="customer_name" class="form-control" value="<?php echo sales_h($state["customer_name"]); ?>" placeholder="Type and press F2">
+              <div class="form-text">F2 finds a customer. F3 opens the customer form. A blank state, or Tamil Nadu, uses CGST and SGST.</div>
+            </div>
+            <div class="col-lg-4">
+              <label for="salesman_name" class="form-label">Salesman</label>
+              <input type="text" name="salesman_name" id="salesman_name" class="form-control" value="<?php echo sales_h($state["salesman_name"]); ?>" placeholder="Type and press F2">
+              <div class="form-text">F2 finds a salesman. F3 opens the salesman form.</div>
+            </div>
+            <div class="col-lg-4">
+              <div class="row g-2">
+                <div class="col-md-6">
+                  <label class="form-label" for="bill_no">Bill No.</label>
+                  <input type="text" id="bill_no" class="form-control" value="<?php echo sales_h($state["bill_no"]); ?>" readonly>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="bill_date">Bill Date</label>
+                  <input type="text" id="bill_date" class="form-control" value="<?php echo sales_h($state["bill_date"]); ?>" readonly>
+                </div>
+                <div class="col-12">
+                  <input type="hidden" name="print_bill" value="0">
+                  <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" name="print_bill" id="print_bill" value="1" <?php echo $state["print_bill"] ? "checked" : ""; ?>>
+                    <label class="form-check-label" for="print_bill">Bill Print</label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Sales</h5>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addSaleRow">Add line</button>
+          </div>
+          <p class="form-text">Scan a barcode and press Enter. Only pairs with stock on hand are listed.</p>
+          <div class="table-responsive">
+            <table class="table table-sm entry-grid table-bordered" id="saleTable">
+              <thead>
+                <tr>
+                  <th>S.No</th>
+                  <th>Barcode</th>
+                  <th>Description</th>
+                  <th>HSN</th>
+                  <th>Tax</th>
+                  <th>MRP</th>
+                  <th>Selling</th>
+                  <th>Land</th>
+                  <th>Qty</th>
+                  <th>Amount</th>
+                  <th>Discount</th>
+                  <th>Taxable</th>
+                  <th>CGST</th>
+                  <th>SGST</th>
+                  <th>IGST</th>
+                  <th>Profit</th>
+                  <th>Profit %</th>
+                  <th>ID</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Sales Return</h5>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addReturnRow">Add line</button>
+          </div>
+          <p class="form-text">The same barcode is listed from item master even when stock is zero.</p>
+          <div class="table-responsive">
+            <table class="table table-sm entry-grid table-bordered" id="returnTable">
+              <thead>
+                <tr>
+                  <th>S.No</th>
+                  <th>Barcode</th>
+                  <th>Description</th>
+                  <th>HSN</th>
+                  <th>Tax</th>
+                  <th>MRP</th>
+                  <th>Selling</th>
+                  <th>Land</th>
+                  <th>Qty</th>
+                  <th>Amount</th>
+                  <th>Discount</th>
+                  <th>Taxable</th>
+                  <th>CGST</th>
+                  <th>SGST</th>
+                  <th>IGST</th>
+                  <th>Profit</th>
+                  <th>Profit %</th>
+                  <th>ID</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-lg-7">
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title">Receipt</h5>
+              <p class="form-text">Split one bill across cash, card, and UPI. The three amounts must equal the bill amount. Profit stays on this screen and is left off the customer receipt.</p>
+              <div class="row g-2">
+                <div class="col-md-4">
+                  <label class="form-label" for="pay_cash">Cash</label>
+                  <input type="number" step="0.01" name="pay_cash" id="pay_cash" class="form-control" value="<?php echo sales_h($state["pay_cash"]); ?>">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="pay_card">Card</label>
+                  <input type="number" step="0.01" name="pay_card" id="pay_card" class="form-control" value="<?php echo sales_h($state["pay_card"]); ?>">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label" for="pay_upi">UPI</label>
+                  <input type="number" step="0.01" name="pay_upi" id="pay_upi" class="form-control" value="<?php echo sales_h($state["pay_upi"]); ?>">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title">Bill</h5>
+              <table class="table table-sm table-bordered mb-2">
+                <tr>
+                  <th>Sale total</th>
+                  <td id="saleGross" class="text-end">0.00</td>
+                </tr>
+                <tr>
+                  <th>Sale discount %</th>
+                  <td><input type="number" min="0" max="100" step="0.01" name="sale_discount_percent" id="sale_discount_percent" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["sale_discount_percent"]); ?>"></td>
+                </tr>
+                <tr>
+                  <th>Sale discount</th>
+                  <td id="saleDiscount" class="text-end">0.00</td>
+                </tr>
+                <tr>
+                  <th>Sale others</th>
+                  <td><input type="number" step="0.01" name="sale_others" id="sale_others" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["sale_others"]); ?>"></td>
+                </tr>
+                <tr>
+                  <th>Sales amount</th>
+                  <td id="saleAmount" class="text-end">0.00</td>
+                </tr>
+                <tr>
+                  <th>Return total</th>
+                  <td id="returnGross" class="text-end">0.00</td>
+                </tr>
+                <tr>
+                  <th>Return discount %</th>
+                  <td><input type="number" min="0" max="100" step="0.01" name="return_discount_percent" id="return_discount_percent" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["return_discount_percent"]); ?>"></td>
+                </tr>
+                <tr>
+                  <th>Return discount</th>
+                  <td id="returnDiscount" class="text-end">0.00</td>
+                </tr>
+                <tr>
+                  <th>Return others</th>
+                  <td><input type="number" step="0.01" name="return_others" id="return_others" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["return_others"]); ?>"></td>
+                </tr>
+                <tr>
+                  <th>Return amount</th>
+                  <td id="returnAmount" class="text-end">0.00</td>
+                </tr>
+                <tr>
+                  <th>Bill amount</th>
+                  <td id="billAmount" class="text-end fw-bold">0.00</td>
+                </tr>
+              </table>
+              <div id="billNote" class="small mb-2"></div>
+              <button type="submit" name="save" id="saveBill" class="btn btn-primary" disabled>Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </section>
+</main>
+
+<div id="lookupModal" class="lookup-modal" hidden>
+  <div class="lookup-panel">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h5 id="lookupTitle" class="mb-0">Lookup</h5>
+      <button type="button" class="btn-close" id="lookupClose" aria-label="Close"></button>
+    </div>
+    <input type="text" id="lookupFilter" class="form-control mb-2" placeholder="Type to filter">
+    <div id="lookupResults" class="lookup-results"></div>
+  </div>
+</div>
+
+<script>
+window.SALES_ENTRY = <?php echo json_encode(array(
+    "lookupUrl" => BASE_URL . "pages/sales/lookup.php",
+    "customerForm" => BASE_URL . "pages/masters/customer-master.php?popup=1",
+    "salesmanForm" => BASE_URL . "pages/masters/salesman-master.php?popup=1",
+    "shopState" => $shopState,
+    "state" => $state,
+), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+</script>
+<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js"></script>
+
+<?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>
