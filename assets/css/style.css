@@ -1239,3 +1239,57 @@ font-size: 12px;
   font-size: 13px;
   font-weight: bolder;
 }
+
+.entry-grid input {
+  min-width: 88px;
+  padding: 0.2rem 0.35rem;
+}
+
+.entry-grid td,
+.entry-grid th {
+  vertical-align: middle;
+}
+
+.lookup-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(1, 41, 112, 0.45);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.lookup-modal[hidden] {
+  display: none !important;
+}
+
+.lookup-panel {
+  background: #fff;
+  width: min(720px, 96vw);
+  max-height: 80vh;
+  overflow: auto;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.lookup-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lookup-choice {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid #dce3f1;
+  background: #fff;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.lookup-choice:hover {
+  background: #f6f9ff;
+}

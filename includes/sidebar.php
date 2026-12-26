@@ -1,5 +1,11 @@
   <!-- ======= Sidebar ======= -->
-  <?php $currentPage = basename($_SERVER['PHP_SELF']); ?>
+  <?php
+    $currentPage = basename($_SERVER['PHP_SELF']);
+    $masterType = isset($_GET['type']) ? $_GET['type'] : '';
+    $masterPages = array('supplier-master.php', 'name-master.php', 'addless-master.php', 'item-master.php');
+    $mastersOpen = in_array($currentPage, $masterPages, true);
+    $purchaseOpen = in_array($currentPage, array('purchase-entry.php', 'purchase-list.php', 'purchase-print.php'), true);
+  ?>
   <aside id="sidebar" class="sidebar">
 
     <ul class="sidebar-nav" id="sidebar-nav">
@@ -12,12 +18,12 @@
       </li><!-- End Dashboard Nav -->
 
       <li class="nav-item">
-        <a class="nav-link <?php echo $currentPage === 'supplier-master.php' ? '' : 'collapsed'; ?>" data-bs-target="#masters-nav" data-bs-toggle="collapse" href="#">
+        <a class="nav-link <?php echo $mastersOpen ? '' : 'collapsed'; ?>" data-bs-target="#masters-nav" data-bs-toggle="collapse" href="#">
           <i class="bi bi-menu-button-wide"></i><span>Masters</span><i class="bi bi-chevron-down ms-auto"></i>
         </a>
-        <ul id="masters-nav" class="nav-content collapse <?php echo $currentPage === 'supplier-master.php' ? 'show' : ''; ?>" data-bs-parent="#sidebar-nav">
+        <ul id="masters-nav" class="nav-content collapse <?php echo $mastersOpen ? 'show' : ''; ?>" data-bs-parent="#sidebar-nav">
           <li>
-            <a href="<?php echo BASE_URL; ?>pages/masters/supplier-master.php" class="<?php echo $currentPage === 'pages/masters/supplier-master.php' ? 'active' : ''; ?>">
+            <a href="<?php echo BASE_URL; ?>pages/masters/supplier-master.php" class="<?php echo $currentPage === 'supplier-master.php' ? 'active' : ''; ?>">
               <i class="bi bi-circle"></i><span>Suppliers</span>
             </a>
           </li>
@@ -26,67 +32,46 @@
               <i class="bi bi-circle"></i><span>Customers</span>
             </a>
           </li>
+          <?php
+            $nameLinks = array(
+              'brand' => 'Brand',
+              'product' => 'Product',
+              'article' => 'Article',
+              'color' => 'Color',
+              'category' => 'Category',
+              'size' => 'Size',
+              'hsn' => 'HSN',
+              'mrp' => 'MRP',
+              'tax' => 'Tax',
+            );
+            foreach ($nameLinks as $type => $linkLabel) {
+          ?>
           <li>
-            <a href="">
-              <i class="bi bi-circle"></i><span>Brand</span>
+            <a href="<?php echo BASE_URL; ?>pages/masters/name-master.php?type=<?php echo $type; ?>" class="<?php echo ($currentPage === 'name-master.php' && $masterType === $type) ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span><?php echo $linkLabel; ?></span>
+            </a>
+          </li>
+          <?php } ?>
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/masters/addless-master.php" class="<?php echo $currentPage === 'addless-master.php' ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>Add / Less</span>
             </a>
           </li>
           <li>
-            <a href="">
-              <i class="bi bi-circle"></i><span>Product</span>
-            </a>
-          </li>
-          <li>
-            <a href="">
-              <i class="bi bi-circle"></i><span>Article</span>
-            </a>
-          </li>
-          <li>
-            <a href="">
-              <i class="bi bi-circle"></i><span>Color</span>
-            </a>
-          </li>
-          <li>
-            <a href="">
-              <i class="bi bi-circle"></i><span>Category</span>
-            </a>
-          </li>
-          <li>
-            <a href="">
-              <i class="bi bi-circle"></i><span>Size</span>
-            </a>
-          </li>
-          <li>
-            <a href="">
-              <i class="bi bi-circle"></i><span>HSN</span>
-            </a>
-          </li>
-          <li>
-            <a href="components-tabs.html">
-              <i class="bi bi-circle"></i><span>MRP</span>
-            </a>
-          </li>
-          <li>
-            <a href="components-pagination.html">
-              <i class="bi bi-circle"></i><span>Tax</span>
-            </a>
-          </li>
-          <li>
-            <a href="components-pagination.html">
+            <a href="<?php echo BASE_URL; ?>pages/masters/item-master.php" class="<?php echo $currentPage === 'item-master.php' ? 'active' : ''; ?>">
               <i class="bi bi-circle"></i><span>Item Master</span>
             </a>
           </li>
-          
         </ul>
       </li><!-- End Components Nav -->
 
       <li class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#purchase-nav" data-bs-toggle="collapse" href="#">
+        <a class="nav-link <?php echo $purchaseOpen ? '' : 'collapsed'; ?>" data-bs-target="#purchase-nav" data-bs-toggle="collapse" href="#">
           <i class="bi bi-journal-text"></i><span>Purchase</span><i class="bi bi-chevron-down ms-auto"></i>
         </a>
-        <ul id="purchase-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
+        <ul id="purchase-nav" class="nav-content collapse <?php echo $purchaseOpen ? 'show' : ''; ?>" data-bs-parent="#sidebar-nav">
           <li>
-            <a href="forms-elements.html">
+            <a href="<?php echo BASE_URL; ?>pages/purchase/purchase-entry.php" class="<?php echo $currentPage === 'purchase-entry.php' ? 'active' : ''; ?>">
               <i class="bi bi-circle"></i><span>Purchase Entry</span>
             </a>
           </li>
@@ -96,7 +81,7 @@
             </a>
           </li>
           <li>
-            <a href="forms-editors.html">
+            <a href="<?php echo BASE_URL; ?>pages/purchase/purchase-list.php" class="<?php echo ($currentPage === 'purchase-list.php' || $currentPage === 'purchase-print.php') ? 'active' : ''; ?>">
               <i class="bi bi-circle"></i><span>Reports</span>
             </a>
           </li>
@@ -125,12 +110,12 @@
       <!-- End Forms Nav -->
 
       <li class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#tables-nav" data-bs-toggle="collapse" href="#">
+        <a class="nav-link <?php echo $currentPage === 'stock-report.php' ? '' : 'collapsed'; ?>" data-bs-target="#tables-nav" data-bs-toggle="collapse" href="#">
           <i class="bi bi-layout-text-window-reverse"></i><span>Stock Reports</span><i class="bi bi-chevron-down ms-auto"></i>
         </a>
-        <ul id="tables-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
+        <ul id="tables-nav" class="nav-content collapse <?php echo $currentPage === 'stock-report.php' ? 'show' : ''; ?>" data-bs-parent="#sidebar-nav">
           <li>
-            <a href="tables-general.html">
+            <a href="<?php echo BASE_URL; ?>pages/stock/stock-report.php" class="<?php echo $currentPage === 'stock-report.php' ? 'active' : ''; ?>">
               <i class="bi bi-circle"></i><span>Reports</span>
             </a>
           </li>

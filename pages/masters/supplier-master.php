@@ -31,14 +31,20 @@ $fields = [
 $form = array_fill_keys($fields, "");
 $editId = 0;
 $nameError = "";
+if ($nameError === "" && isset($_SESSION['nameError']) && $_SESSION['nameError'] !== "") {
+    $nameError = $_SESSION['nameError'];
+}
 
 if (isset($_GET['delete'])) {
     $deleteId = (int) $_GET['delete'];
     if ($deleteId > 0) {
         $stmt = $con->prepare("DELETE FROM supplier_master WHERE supp_id = ?");
         $stmt->bind_param("i", $deleteId);
-        $stmt->execute();
-        $_SESSION['success_notification'] = "Supplier deleted";
+        if (!$stmt->execute()) {
+            $_SESSION['nameError'] = $con->errno === 1451 ? "Supplier is used on a purchase and cannot be deleted" : "Could not delete supplier";
+        } else {
+            $_SESSION['success_notification'] = "Supplier deleted";
+        }
     }
     header("Location: ".BASE_URL."pages/masters/supplier-master.php");
     exit;
@@ -252,7 +258,7 @@ function supplier_value($value) {
             <h5 class="card-title">Suppliers</h5>
             <div class="table-responsive">
               
-              <table class="table datatable table-striped table-hover">
+              <table class="table datatable table-striped table-hover table-bordered">
                 <thead>
                   <tr>
                     <th>S.No</th>

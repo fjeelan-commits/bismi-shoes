@@ -5,6 +5,11 @@ if (!isset($_SESSION['user_name'])) {
   header("Location: ".BASE_URL);
   exit();
 }
+$todayPurchaseNet = "0.00";
+$purchaseToday = $con->query("SELECT COALESCE(SUM(net_amount),0) AS net FROM purchase_header WHERE grn_date = CURDATE()");
+if ($purchaseToday) {
+  $todayPurchaseNet = number_format((float) $purchaseToday->fetch_assoc()["net"], 2);
+}
 include(DIR_URL."includes/header.php");
 include(DIR_URL."includes/navbar.php");
 include(DIR_URL."includes/sidebar.php");
@@ -54,7 +59,7 @@ include(DIR_URL."includes/sidebar.php");
                       <i class="bi bi-cart"></i>
                     </div>
                     <div class="ps-3">
-                      <h6>0</h6>
+                      <h6><?php echo htmlspecialchars($todayPurchaseNet, ENT_QUOTES, "UTF-8"); ?></h6>
                       <span class="text-success small pt-1 fw-bold">0%</span> <span class="text-muted small pt-2 ps-1">increase</span>
 
                     </div>
