@@ -180,11 +180,18 @@ include(DIR_URL . "includes/sidebar.php");
                   <label class="form-label" for="bill_date">Bill Date</label>
                   <input type="text" id="bill_date" class="form-control" value="<?php echo sales_h($state["bill_date"]); ?>" readonly>
                 </div>
-                <div class="col-12">
+                <div class="col-6">
                   <input type="hidden" name="print_bill" value="0">
                   <div class="form-check mt-2">
                     <input class="form-check-input" type="checkbox" name="print_bill" id="print_bill" value="1" <?php echo $state["print_bill"] ? "checked" : ""; ?>>
                     <label class="form-check-label" for="print_bill">Bill Print</label>
+                 
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" name="sales_return_bill" value="1" id="sales_return_bill">
+                    <label class="form-check-label" style="color:red">Sales Return</label>
                   </div>
                 </div>
               </div>
@@ -231,7 +238,7 @@ include(DIR_URL . "includes/sidebar.php");
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="sales_return_form">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <h5 class="card-title mb-0" style="color:red">Sales Return</h5>
@@ -373,6 +380,17 @@ window.SALES_ENTRY = <?php echo json_encode(array(
     "shopState" => $shopState,
     "state" => $state,
 ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+
+document.getElementById("sales_return_form").style.display = "none";
+
+document.getElementById("sales_return_bill").addEventListener("change", function () {
+    let value = this.checked ? 1 : 0;
+    if(value == 1){
+      document.getElementById("sales_return_form").style.display = "block";
+    }else{
+      document.getElementById("sales_return_form").style.display = "none";
+    }
+});
 </script>
 <script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js"></script>
 

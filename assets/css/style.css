@@ -1616,3 +1616,230 @@ font-size: 12px;
     min-width: 0;
     box-sizing: border-box;
 }
+
+
+
+
+
+/*--------------------------------------------------------------
+# Sales Entry - Purchase Entry Theme
+--------------------------------------------------------------*/
+
+#salesForm {
+    --entry-primary: #012970;
+    --entry-light: #f5f8fc;
+    --entry-border: #dce5f1;
+}
+
+/* Cards */
+#salesForm > .card,
+#salesForm .row > div > .card {
+    border: 1px solid var(--entry-border);
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(1, 41, 112, 0.06);
+    margin-bottom: 18px;
+}
+
+#salesForm .card-body {
+    padding: 18px;
+}
+
+/* Card headings */
+#salesForm .card-title {
+    color: var(--entry-primary);
+    font-size: 16px;
+    font-weight: 600;
+    padding: 0;
+    margin-bottom: 15px;
+}
+
+/* Labels */
+#salesForm .form-label {
+    color: var(--entry-primary);
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+/* Inputs */
+#salesForm .form-control {
+    border: 1px solid #cbd6e2;
+    border-radius: 5px;
+    font-size: 13px;
+    min-height: 34px;
+}
+
+#salesForm .form-control:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.15rem rgba(13, 110, 253, 0.12);
+}
+
+#salesForm .form-control[readonly] {
+    background-color: var(--entry-light);
+    color: var(--entry-primary);
+    font-weight: 600;
+}
+
+/* Help text */
+#salesForm .form-text {
+    color: #6c7a89;
+    font-size: 11px;
+}
+
+/* Table headings */
+#salesForm .entry-grid thead th,
+#salesForm .table-bordered thead th {
+    background-color: var(--entry-light);
+    color: var(--entry-primary);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    vertical-align: middle;
+    border-color: var(--entry-border);
+}
+
+/* Table cells */
+#salesForm .entry-grid td,
+#salesForm .entry-grid th,
+#salesForm .table-bordered td,
+#salesForm .table-bordered th {
+    border-color: var(--entry-border);
+    vertical-align: middle;
+}
+
+#salesForm .entry-grid td {
+    padding: 4px;
+}
+
+#salesForm .entry-grid td input,
+#salesForm .entry-grid td select {
+    font-size: 11px;
+    min-width: 0;
+    padding: 4px;
+}
+
+/* Table rows */
+#salesForm .entry-grid tbody tr:nth-child(even) {
+    background-color: #fafcff;
+}
+
+#salesForm .entry-grid tbody tr:hover {
+    background-color: #f0f6ff;
+}
+
+/* Sales Return - retain red identity */
+#sales_return_form .card-title {
+    color: #dc3545 !important;
+}
+
+#returnTable thead th {
+    background-color: #fff5f5;
+    color: #dc3545 !important;
+}
+
+/* Bill totals table */
+#salesForm .table-bordered:not(.entry-grid) th {
+    background-color: var(--entry-light);
+    color: var(--entry-primary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#salesForm .table-bordered:not(.entry-grid) td {
+    font-size: 12px;
+    padding: 6px 8px;
+}
+
+/* Buttons */
+#salesForm .btn-primary,
+#salesForm .btn-outline-primary {
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#salesForm .btn-primary {
+    background-color: var(--entry-primary);
+    border-color: var(--entry-primary);
+}
+
+#salesForm .btn-primary:hover {
+    background-color: #03449c;
+    border-color: #03449c;
+}
+
+#salesForm .btn-outline-primary {
+    color: var(--entry-primary);
+    border-color: var(--entry-primary);
+}
+
+#salesForm .btn-outline-primary:hover {
+    background-color: var(--entry-primary);
+    color: #fff;
+}
+
+/* Checkboxes */
+#salesForm .form-check-input:checked {
+    background-color: var(--entry-primary);
+    border-color: var(--entry-primary);
+}
+
+/* Bill amount */
+#billAmount {
+    color: var(--entry-primary);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+/* Responsive spacing */
+@media (max-width: 768px) {
+    #salesForm .card-body {
+        padding: 12px;
+    }
+}
+
+/*--------------------------------------------------------------
+# Sales Entry - Card Header Design
+--------------------------------------------------------------*/
+
+#salesForm > .card > .card-body > .row:first-child,
+#salesForm > .card > .card-body > .d-flex,
+#salesForm .row > div > .card > .card-body > h5.card-title {
+    /* Keep existing layout unchanged */
+}
+
+/* Customer / Salesman / Bill Details card */
+#salesForm > .card:first-of-type > .card-body {
+    border-top: 4px solid #012970;
+    border-radius: 7px;
+}
+
+/* Sales and Sales Return card headers */
+#salesForm > .card:nth-of-type(2) .card-body > .d-flex,
+#salesForm > .card:nth-of-type(3) .card-body > .d-flex {
+    background: #012970;
+    
+    border-bottom: 1px solid #dce5f1;
+    padding: 12px 15px;
+    margin: -18px -18px 12px;
+    border-radius: 7px 7px 0 0;
+}
+
+#salesForm > .card:nth-of-type(2) .card-title {
+    color:white;
+}
+
+#salesForm > .card:nth-of-type(3) .card-title {
+    color: #dc3545 !important;
+}
+
+/* Receipt and Bill card headers */
+#salesForm .row > div > .card .card-title {
+    background: #012970;
+    color: white;
+    border-bottom: 1px solid #dce5f1;
+    padding: 12px 15px;
+    margin: -18px -18px 15px;
+    border-radius: 7px 7px 0 0;
+}
+
