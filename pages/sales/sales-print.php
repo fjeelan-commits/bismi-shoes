@@ -78,7 +78,7 @@ include(DIR_URL . "includes/sidebar.php");
         <hr>
         <?php
           $sections = array(
-            array("title" => "Sales", "lines" => $bill["sales"]),
+            array("title" => "B I L L", "lines" => $bill["sales"]),
             array("title" => "Sales Return", "lines" => $bill["returns"]),
           );
           foreach ($sections as $section) {
@@ -86,7 +86,7 @@ include(DIR_URL . "includes/sidebar.php");
                 continue;
             }
         ?>
-          <h2><?php echo sales_h($section["title"]); ?></h2>
+          <h2 style="font-weight:bold"><?php echo sales_h($section["title"]); ?></h2>
           <table>
             <thead>
               <tr>
@@ -97,29 +97,50 @@ include(DIR_URL . "includes/sidebar.php");
               </tr>
             </thead>
             <tbody>
-              <?php foreach ($section["lines"] as $line) { ?>
+              <?php $qty_gross = 0; foreach ($section["lines"] as $line) { ?>
                 <tr>
                   <td>
                     <?php echo sales_h($line["description"]); ?>
-                    <div class="muted">HSN <?php echo sales_h($line["hsn"]); ?> <?php echo sales_h($line["tax_name"]); ?></div>
+                    <div class="muted">HSN 
+                      <?php 
+                      echo sales_h($line["hsn"]);
+                       ?> <?php 
+                      //  echo sales_h($line["tax_name"]);
+                        ?>
+                    </div>
                   </td>
-                  <td class="num"><?php echo sales_h(sales_slip_money($line["qty"])); ?></td>
-                  <td class="num"><?php echo sales_h($line["selling_price"]); ?></td>
-                  <td class="num"><?php echo sales_h($line["amount"]); ?></td>
+                  <td class="num"><?php echo number_format((int) sales_slip_money($line["qty"]));?>
+                    <?php
+                      $qty_gross+=$line["qty"]; 
+                    //  echo sales_h(sales_slip_money($line["qty"]));
+                     ?>
+                  </td>
+                  <td class="num"><?php echo number_format((float)sales_h($line["selling_price"]),0,'.',''); ?></td>
+                  <td class="num"><?php echo number_format((float)sales_h($line["amount"]),0,'.',''); ?></td>
                 </tr>
               <?php } ?>
+              
             </tbody>
           </table>
         <?php } ?>
         <hr>
-        <p><span>Sale total</span><strong><?php echo sales_h($bill["sale_gross"]); ?></strong></p>
+        <p style="display:flex; align-items:center;">
+    <span>Sale total</span>
+    <strong style="margin-left:auto;">
+        <span style="display:inline-block;padding-right:10px; width:50px; text-align:right;">
+            <?php echo $qty_gross; ?>
+        </span>
+        <?php echo sales_h($bill["sale_gross"]); ?>
+    </strong>
+</p>
+        <!-- <p><span>Sale total</span><strong><span><?php echo $qty_gross; ?></span><?php echo sales_h($bill["sale_gross"]); ?></strong></p> -->
         <p><span>Discount <?php echo sales_h($bill["sale_discount_percent"]); ?>%</span><strong><?php echo sales_h($bill["sale_discount_amount"]); ?></strong></p>
         <p><span>Others</span><strong><?php echo sales_h($bill["sale_others"]); ?></strong></p>
         <p><span>Sales amount</span><strong><?php echo sales_h($bill["sale_amount"]); ?></strong></p>
         <?php if ((float) $bill["return_amount"] != 0.0 || count($bill["returns"]) > 0) { ?>
           <p><span>Return amount</span><strong><?php echo sales_h($bill["return_amount"]); ?></strong></p>
         <?php } ?>
-        <p class="grand"><span>Bill amount</span><strong><?php echo sales_h($bill["bill_amount"]); ?></strong></p>
+        <p class="grand" style="font-weight:bolder;font-size:x-large"><span>Nett :</span><strong><?php echo sales_h($bill["bill_amount"]); ?></strong></p>
         <hr>
         <h2>Tax</h2>
         <table>

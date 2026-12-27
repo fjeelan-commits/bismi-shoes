@@ -45,7 +45,8 @@
     if (options && options.type) {
       el.type = options.type;
       if (options.type === "number") {
-        el.step = "0.01";
+        // el.step = "0.01";
+        el.step = "1";
         el.min = "0";
       }
     }

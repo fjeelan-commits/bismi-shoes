@@ -166,7 +166,7 @@ include(DIR_URL . "includes/sidebar.php");
                   <td class="text-end"><?php echo sales_h($row["bill_amount"]); ?></td>
                   <td class="text-nowrap">
                     <a class="btn btn-sm btn-primary" href="sales-entry.php?id=<?php echo (int) $row["id"]; ?>">Edit</a>
-                    <a class="btn btn-sm btn-secondary" href="sales-print.php?id=<?php echo (int) $row["id"]; ?>" target="_blank">Reprint</a>
+                    <a class="btn btn-sm btn-secondary" href="sales-print.php?id=<?php echo (int) $row["id"]; ?>">Reprint</a>
                     <form method="post" action="sales-list.php" class="d-inline" onsubmit="return confirm('Delete this bill and reverse its stock?');">
                       <input type="hidden" name="delete_id" value="<?php echo (int) $row["id"]; ?>">
                       <button type="submit" class="btn btn-sm btn-danger">Delete</button>

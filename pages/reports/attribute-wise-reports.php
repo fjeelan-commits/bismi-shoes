@@ -211,54 +211,82 @@ include(DIR_URL . "includes/sidebar.php");
   </div>
 
   <section class="section">
-    <div class="card">
-      <div class="card-body">
-        <h5 class="card-title">Filters</h5>
-        <form class="row g-2" method="get" action="attribute-wise-reports.php">
-          <div class="col-md-3">
-            <label class="form-label" for="from">From Date</label>
-            <input type="date" class="form-control" id="from" name="from" value="<?php echo purchase_h($from); ?>">
+  <div class="row">
+    <div class="col-md-3">
+      <div class="card">
+          <div class="card-body">
+            <h5 class="card-title">Filters</h5>
+        <form class="row"  method="get" action="attribute-wise-reports.php">
+          <div class="row p-1">
+            <div class="col-md-6">
+              <label class="form-label" for="from" style="font-size:11px;">From Date</label>
+            </div>
+            <div class="col-md-6">
+              <input type="date" style="font-size:11px;" class="form-control"  id="from" name="from" value="<?php echo purchase_h($from); ?>">
+            </div>
           </div>
-          <div class="col-md-3">
-            <label class="form-label" for="to">To Date</label>
-            <input type="date" class="form-control" id="to" name="to" value="<?php echo purchase_h($to); ?>">
+          <div class="row p-1">
+            <div class="col-md-6">
+              <label class="form-label" for="to" style="font-size:11px;">To Date</label>
+            </div>
+            <div class="col-md-6">
+              <input type="date" style="font-size:11px;" class="form-control" id="to" name="to" value="<?php echo purchase_h($to); ?>">
+            </div>
           </div>
-          <div class="col-md-3">
-            <label class="form-label" for="report_from">Report From</label>
-            <select class="form-select" id="report_from" name="report_from">
-              <option value="">Select</option>
-              <option value="purchase" <?php echo $reportFrom === "purchase" ? "selected" : ""; ?>>Purchase</option>
-              <option value="sales" <?php echo $reportFrom === "sales" ? "selected" : ""; ?>>Sales</option>
-              <option value="stock" <?php echo $reportFrom === "stock" ? "selected" : ""; ?>>Stock</option>
-            </select>
+          <div class="row p-1">
+            <div class="col-md-6">
+              <label class="form-label" for="report_from" style="font-size:11px;">Report Type</label>
+            </div>
+            <div class="col-md-6">
+              <select class="form-select" id="report_from" name="report_from" style="font-size:11px;">
+                <option value="">Select</option>
+                <option value="purchase" <?php echo $reportFrom === "purchase" ? "selected" : ""; ?>>Purchase</option>
+                <option value="sales" <?php echo $reportFrom === "sales" ? "selected" : ""; ?>>Sales</option>
+                <option value="stock" <?php echo $reportFrom === "stock" ? "selected" : ""; ?>>Stock</option>
+              </select>
+            </div>
           </div>
-          <div class="col-md-3">
-            <label class="form-label" for="qty">QTY</label>
-            <input type="text" class="form-control" id="qty" name="qty" value="<?php echo purchase_h($qtyRaw); ?>" inputmode="decimal">
+        </div>
+    </div>
+      <div class="row p-3">
+          <div class="card p-2">
+            <div class="card-body">
+            <?php foreach ($lookupFields as $name => $field) { ?>
+            <div class="row p-1">
+              <div class="col-md-5">
+                <label style="font-size:13px;" class="form-label" for="<?php echo purchase_h($name); ?>"><?php echo purchase_h($field["label"]); ?></label>
+              </div>
+              <div class="col-md-7">
+                <input type="text" style="font-size:11px;" class="form-control" id="<?php echo purchase_h($name); ?>" name="<?php echo purchase_h($name); ?>" value="<?php echo purchase_h($fieldValues[$name]); ?>" data-lookup="<?php echo purchase_h($field["type"]); ?>" data-lookup-label="<?php echo purchase_h($field["label"]); ?>" placeholder="Press F2" autocomplete="off">
+              </div>
+            </div>
+              <?php } ?>
+              <div class="row p-1">
+                <div class="col-md-5">
+                  <label class="form-label" style="font-size:13px;" for="qty">QTY</label>
+                </div>
+                <div class="col-md-7">
+                  <input type="text" style="font-size:11px;" class="form-control" id="qty" name="qty" value="<?php echo purchase_h($qtyRaw); ?>" inputmode="decimal">
+                </div>
+    
+              </div>
+              
+              <div class="col-12">
+                <button class="btn btn-primary" type="submit">Show</button>
+              </div>
+            </div>
+    
           </div>
-          <?php foreach ($lookupFields as $name => $field) { ?>
-          <div class="col-md-3">
-            <label class="form-label" for="<?php echo purchase_h($name); ?>"><?php echo purchase_h($field["label"]); ?></label>
-            <input type="text" class="form-control" id="<?php echo purchase_h($name); ?>" name="<?php echo purchase_h($name); ?>" value="<?php echo purchase_h($fieldValues[$name]); ?>" data-lookup="<?php echo purchase_h($field["type"]); ?>" data-lookup-label="<?php echo purchase_h($field["label"]); ?>" placeholder="Press F2" autocomplete="off">
-          </div>
-          <?php } ?>
-          <div class="col-12">
-            <button class="btn btn-primary" type="submit">Show</button>
-          </div>
-        </form>
-        <p class="form-text mb-0 mt-2">Choose Purchase, Sales, or Stock. Any other field you fill is applied together. Press F2 in a name field to pick from its list.</p>
-        <?php if ($note !== "") { ?>
-          <div class="alert alert-warning mt-3 mb-0"><?php echo purchase_h($note); ?></div>
-        <?php } ?>
       </div>
     </div>
 
-    <?php if ($ran) { ?>
+      <div class="col-md-9">
+            <?php if ($ran) { ?>
     <div class="card">
       <div class="card-body">
         <h5 class="card-title"><?php echo purchase_h(ucfirst($reportFrom)); ?></h5>
         <div class="table-responsive">
-          <table class="table table-striped table-sm">
+          <table class="table table-striped table-sm datatable" style="font-size:12px;">
             <thead>
               <tr>
                 <th>S.No.</th>
@@ -327,7 +355,168 @@ include(DIR_URL . "includes/sidebar.php");
         </div>
       </div>
     </div>
-    <?php } ?>
+          <?php } ?>
+      </div>
+    </div>
+    <!-- <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Filters</h5>
+     <form class="row g-2" method="get" action="attribute-wise-reports.php" style="border:1px solid red">
+      <div class="row">
+        <div class="col-md-3">
+          <label class="form-label" for="from">From Date</label>
+        </div>
+        <div class="col-md-3">
+          <input type="date" class="form-control" id="from" name="from" value="<?php echo purchase_h($from); ?>">
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-md-3">
+          <label class="form-label" for="to">To Date</label>
+        </div>
+        <div class="col-md-3">
+          <input type="date" class="form-control" id="to" name="to" value="<?php echo purchase_h($to); ?>">
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-md-3">
+          <label class="form-label" for="report_from">Report From</label>
+        </div>
+        <div class="col-md-3">
+          <select class="form-select" id="report_from" name="report_from">
+            <option value="">Select</option>
+            <option value="purchase" <?php echo $reportFrom === "purchase" ? "selected" : ""; ?>>Purchase</option>
+            <option value="sales" <?php echo $reportFrom === "sales" ? "selected" : ""; ?>>Sales</option>
+            <option value="stock" <?php echo $reportFrom === "stock" ? "selected" : ""; ?>>Stock</option>
+          </select>
+        </div>
+      </div>
+          
+          
+
+        
+        </div>
+    </div> -->
+      
+      <!-- <div class="row">
+
+        <div class="col-sm-3">
+          <div class="card p-2">
+            <div class="card-body">
+            <?php foreach ($lookupFields as $name => $field) { ?>
+            <div class="row p-2">
+              <div class="col-md-6">
+                <label style="font-size:13px;" class="form-label" for="<?php echo purchase_h($name); ?>"><?php echo purchase_h($field["label"]); ?></label>
+              </div>
+              <div class="col-md-6">
+                <input type="text" class="form-control" id="<?php echo purchase_h($name); ?>" name="<?php echo purchase_h($name); ?>" value="<?php echo purchase_h($fieldValues[$name]); ?>" data-lookup="<?php echo purchase_h($field["type"]); ?>" data-lookup-label="<?php echo purchase_h($field["label"]); ?>" placeholder="Press F2" autocomplete="off">
+              </div>
+            </div>
+              <?php } ?>
+              <div class="row p-2">
+                <div class="col-md-6">
+                  <label class="form-label" for="qty">QTY</label>
+                </div>
+                <div class="col-md-6">
+                  <input type="text" class="form-control" id="qty" name="qty" value="<?php echo purchase_h($qtyRaw); ?>" inputmode="decimal">
+                </div>
+    
+              </div>
+              
+              <div class="col-12">
+                <button class="btn btn-primary" type="submit">Show</button>
+              </div>
+            </div>
+    
+          </div>
+       </div>
+        <div class="col-sm-9">
+                <?php if ($ran) { ?>
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title"><?php echo purchase_h(ucfirst($reportFrom)); ?></h5>
+        <div class="table-responsive">
+          <table class="table table-striped table-sm datatable">
+            <thead>
+              <tr>
+                <th>S.No.</th>
+                <th><?php echo $reportFrom === "stock" ? "Barcode" : ($reportFrom === "purchase" ? "GRN" : "Bill No."); ?></th>
+                <?php if ($reportFrom !== "stock") { ?><th>Date</th><th><?php echo $reportFrom === "purchase" ? "Supplier Name" : "Customer Name"; ?></th><?php } ?>
+                <th>Type</th>
+                <th>Brand</th>
+                <th>Product</th>
+                <th>Article</th>
+                <th>Color</th>
+                <th>Category</th>
+                <th>Size</th>
+                <th>HSN</th>
+                <th>Tax</th>
+                <th>MRP</th>
+                <th class="text-end">QTY</th>
+                <th class="text-end"><?php echo $reportFrom === "sales" ? "Selling Price" : "Cost"; ?></th>
+                <?php if ($reportFrom !== "stock") { ?><th class="text-end">Amount</th><?php } ?>
+              </tr>
+            </thead>
+            <tbody>
+              <?php
+                $qtyTotal = 0.0;
+                $amountTotal = 0.0;
+                if (count($rows) === 0) {
+              ?>
+                <tr><td colspan="18" class="text-center">No rows for this filter</td></tr>
+              <?php } else { $sno = 1; foreach ($rows as $row) {
+                $qtyTotal += (float) $row["qty"];
+                $amountTotal += (float) $row["amount"];
+              ?>
+                <tr>
+                  <td><?php echo $sno++; ?></td>
+                  <td><?php echo purchase_h($row["doc_no"]); ?></td>
+                  <?php if ($reportFrom !== "stock") { ?>
+                    <td><?php echo purchase_h($row["doc_date"] ? date("d-m-Y", strtotime($row["doc_date"])) : ""); ?></td>
+                    <td><?php echo purchase_h($row["party"]); ?></td>
+                  <?php } ?>
+                  <td><?php echo purchase_h($row["line_label"]); ?></td>
+                  <td><?php echo purchase_h($row["brand"]); ?></td>
+                  <td><?php echo purchase_h($row["product"]); ?></td>
+                  <td><?php echo purchase_h($row["article"]); ?></td>
+                  <td><?php echo purchase_h($row["color"]); ?></td>
+                  <td><?php echo purchase_h($row["category"]); ?></td>
+                  <td><?php echo purchase_h($row["size"]); ?></td>
+                  <td><?php echo purchase_h($row["hsn"]); ?></td>
+                  <td><?php echo purchase_h($row["tax"]); ?></td>
+                  <td><?php echo purchase_h($row["mrp"]); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_qty($row["qty"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["cost"])); ?></td>
+                  <?php if ($reportFrom !== "stock") { ?><td class="text-end"><?php echo purchase_h(report_money($row["amount"])); ?></td><?php } ?>
+                </tr>
+              <?php } } ?>
+            </tbody>
+            <?php if (count($rows) > 0) { ?>
+            <tfoot>
+              <tr>
+                <th colspan="<?php echo $reportFrom === "stock" ? 12 : 14; ?>">Total</th>
+                <th class="text-end"><?php echo purchase_h(report_qty($qtyTotal)); ?></th>
+                <th></th>
+                <?php if ($reportFrom !== "stock") { ?><th class="text-end"><?php echo purchase_h(report_money($amountTotal)); ?></th><?php } ?>
+              </tr>
+            </tfoot>
+            <?php } ?>
+          </table>
+        </div>
+      </div>
+    </div>
+          <?php } ?>
+        </div>
+
+      </div> -->
+
+        <p class="form-text mb-0 mt-2">Choose Purchase, Sales, or Stock. Any other field you fill is applied together. Press F2 in a name field to pick from its list.</p>
+          <?php if ($note !== "") { ?>
+          <div class="alert alert-warning mt-3 mb-0"><?php echo purchase_h($note); ?></div>
+          <?php } ?>
+    </form>
+
+    
   </section>
 </main>
 

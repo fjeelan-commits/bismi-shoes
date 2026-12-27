@@ -44,7 +44,7 @@ include(DIR_URL."includes/sidebar.php");
               <div class="card info-card sales-card">
 
                 <div class="filter">
-                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
+                  <!-- <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a> -->
                   <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
                     <li class="dropdown-header text-start">
                       <h6>Filter</h6>
@@ -65,7 +65,7 @@ include(DIR_URL."includes/sidebar.php");
                     </div>
                     <div class="ps-3">
                       <h6><?php echo htmlspecialchars($todayPurchaseNet, ENT_QUOTES, "UTF-8"); ?></h6>
-                      <span class="text-success small pt-1 fw-bold">0%</span> <span class="text-muted small pt-2 ps-1">increase</span>
+                      <!-- <span class="text-success small pt-1 fw-bold">0%</span> <span class="text-muted small pt-2 ps-1">increase</span> -->
 
                     </div>
                   </div>
@@ -79,7 +79,7 @@ include(DIR_URL."includes/sidebar.php");
               <div class="card info-card revenue-card">
 
                 <div class="filter">
-                  <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a>
+                  <!-- <a class="icon" href="#" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></a> -->
                   <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
                     <li class="dropdown-header text-start">
                       <h6>Filter</h6>
@@ -96,11 +96,11 @@ include(DIR_URL."includes/sidebar.php");
 
                   <div class="d-flex align-items-center">
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                      <i class="bi bi-currency-dollar"></i>
+                      <i class="bi bi-currency-rupee"></i>
                     </div>
                     <div class="ps-3">
                       <h6><?php echo htmlspecialchars($todaySalesNet, ENT_QUOTES, "UTF-8"); ?></h6>
-                      <span class="text-success small pt-1 fw-bold">0%</span> <span class="text-muted small pt-2 ps-1">increase</span>
+                      <!-- <span class="text-success small pt-1 fw-bold">0%</span> <span class="text-muted small pt-2 ps-1">increase</span> -->
 
                     </div>
                   </div>
@@ -110,7 +110,7 @@ include(DIR_URL."includes/sidebar.php");
             </div><!-- End Revenue Card -->
 
             <!-- Customers Card -->
-            <div class="col-xxl-4 col-xl-12">
+            <!-- <div class="col-xxl-4 col-xl-12">
 
               <div class="card info-card customers-card">
 
@@ -144,10 +144,11 @@ include(DIR_URL."includes/sidebar.php");
                 </div>
               </div>
 
-            </div><!-- End Customers Card -->
+            </div> -->
+            <!-- End Customers Card -->
 
             <!-- Reports -->
-            <div class="col-12">
+            <!-- <div class="col-12">
               <div class="card">
 
                 <div class="filter">
@@ -166,7 +167,7 @@ include(DIR_URL."includes/sidebar.php");
                 <div class="card-body">
                   <h5 class="card-title">Reports <span>/Today</span></h5>
 
-                  <!-- Line Chart -->
+                  Line Chart
                   <div id="reportsChart"></div>
 
                   <script>
@@ -221,15 +222,16 @@ include(DIR_URL."includes/sidebar.php");
                       }).render();
                     });
                   </script>
-                  <!-- End Line Chart -->
+                  End Line Chart
 
                 </div>
 
               </div>
-            </div><!-- End Reports -->
+            </div> -->
+            <!-- End Reports -->
 
             <!-- Recent Sales -->
-            <div class="col-12">
+            <!-- <div class="col-12">
               <div class="card recent-sales overflow-auto">
 
                 <div class="filter">
@@ -300,10 +302,11 @@ include(DIR_URL."includes/sidebar.php");
                 </div>
 
               </div>
-            </div><!-- End Recent Sales -->
+            </div> -->
+            <!-- End Recent Sales -->
 
             <!-- Top Selling -->
-            <div class="col-12">
+            <!-- <div class="col-12">
               <div class="card top-selling overflow-auto">
 
                 <div class="filter">
@@ -374,17 +377,19 @@ include(DIR_URL."includes/sidebar.php");
                 </div>
 
               </div>
-            </div><!-- End Top Selling -->
+            </div> -->
+            <!-- End Top Selling -->
 
           </div>
         </div><!-- End Left side columns -->
 
         <!-- Right side columns -->
-        <div class="col-lg-4">
+        <!-- <div class="col-lg-4">
 
          
 
-        </div><!-- End Right side columns -->
+        </div> -->
+        <!-- End Right side columns -->
 
       </div>
     </section>
@@ -392,4 +397,6 @@ include(DIR_URL."includes/sidebar.php");
   </main><!-- End #main -->
 
 
-<?php include(DIR_URL."includes/footer.php"); ?>
+<?php 
+include(DIR_URL."includes/footer.php");
+ ?>
