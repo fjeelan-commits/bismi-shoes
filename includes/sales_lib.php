@@ -113,7 +113,8 @@ function sales_item_select_sql() {
 
 function sales_describe($row) {
     // return $row["barcode"]."/".$row["brand"] . "/" . $row["product"] . "/" . $row["article"] . "/" . $row["color"] . "/" . $row["category"] . "/" . $row["size"];
-    return $row["barcode"] ."/". $row["article"] . "/" . $row["color"]." ";
+    // return $row["barcode"] ."/". $row["article"] . "/" . $row["color"]." ";
+    return $row["article"] ."/". $row["color"] . "/" . $row["size"]." ";
 }
 
 function sales_old_qty_map($con, $salesId) {

@@ -44,13 +44,30 @@
       el.readOnly = true;
       el.tabIndex = -1;
     }
+    // if (options && options.type) {
+    //   el.type = options.type;
+    //   if (options.type === "number") {
+    //     el.step = "0.01";
+        
+    //     el.min = options.min != null ? options.min : "1";
+    //   }
+    // }
+
+    //chat gpt
+
     if (options && options.type) {
-      el.type = options.type;
-      if (options.type === "number") {
-        el.step = "0.01";
-        el.min = options.min != null ? options.min : "0";
-      }
+  el.type = options.type;
+
+  if (options.type === "number") {
+    el.step = options.step || "0.01";
+
+    if (options.min != null) {
+      el.min = options.min;
     }
+  }
+}
+
+
     return el;
   }
 
@@ -72,7 +89,13 @@
     appendCell(tr, input("js-mrp", fieldName(group, index, "mrp"), data.mrp || "", { readOnly: true }));
     appendCell(tr, input("js-selling text-end", fieldName(group, index, "selling_price"), data.selling_price || "", { type: "number" }));
     appendCell(tr, input("js-land text-end", fieldName(group, index, "land_cost"), data.land_cost || "", { type: "number", readOnly: true }));
-    appendCell(tr, input("js-qty text-end", fieldName(group, index, "qty"), data.qty || "", { type: "number" }));
+    // appendCell(tr, input("js-qty text-end", fieldName(group, index, "qty"), data.qty || "", { type: "number" }));
+    //chat gpt
+    appendCell(tr, input("js-qty text-end", fieldName(group, index, "qty"), data.qty || "", {
+  type: "number",
+  step: "1",
+  min: "1"
+}));
     appendCell(tr, input("js-amount text-end", null, data.amount || "", { readOnly: true }));
     appendCell(tr, input("js-share text-end", null, data.discount_share || "", { readOnly: true }));
     appendCell(tr, input("js-taxable text-end", null, data.taxable || "", { readOnly: true }));
@@ -433,6 +456,15 @@
 
   form.addEventListener("keydown", function (event) {
     var target = event.target;
+    //chat gpt
+// Prevent decimal point in Qty
+if (
+  target.classList.contains("js-qty") &&
+  (event.key === "." || event.key === ",")
+) {
+  event.preventDefault();
+  return;
+}
     if (event.key === "Enter" && target.tagName === "INPUT") {
       event.preventDefault();
       if (target.classList.contains("js-qty")) {

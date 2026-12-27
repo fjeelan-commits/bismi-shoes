@@ -12,7 +12,6 @@ if ($companyResult) {
     $company = $companyResult->fetch_assoc();
 }
 $autoprint = isset($_GET["autoprint"]) && $_GET["autoprint"] === "1";
-$bare = isset($_GET["bare"]) && $_GET["bare"] === "1";
 
 $taxRows = array();
 if ($bill) {
@@ -41,13 +40,9 @@ function sales_slip_money($value) {
     return number_format((float) $value, 2, ".", "");
 }
 
-if ($bare) {
-    echo "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Bill</title></head><body>";
-} else {
-    include(DIR_URL . "includes/header.php");
-    include(DIR_URL . "includes/navbar.php");
-    include(DIR_URL . "includes/sidebar.php");
-}
+include(DIR_URL . "includes/header.php");
+include(DIR_URL . "includes/navbar.php");
+include(DIR_URL . "includes/sidebar.php");
 ?>
 
 <main id="main" class="main sales-slip-page">
@@ -132,7 +127,7 @@ if ($bare) {
         <p style="display:flex; align-items:center;">
     <span>Sale total</span>
     <strong style="margin-left:auto;">
-        <span style="display:inline-block;padding-right:10px; width:50px; text-align:right;">
+        <span>
             <?php echo $qty_gross; ?>
         </span>
         <?php echo sales_h($bill["sale_gross"]); ?>
@@ -216,10 +211,4 @@ if ($bare) {
   window.addEventListener("load", function () { window.print(); });
 </script>
 <?php } ?>
-<?php
-if ($bare) {
-    echo "</body></html>";
-} else {
-    include(DIR_URL . "includes/footer.php");
-}
-?>
+<?php include(DIR_URL . "includes/footer.php"); ?>

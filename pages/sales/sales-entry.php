@@ -234,32 +234,32 @@ include(DIR_URL . "includes/sidebar.php");
       <div class="card">
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0">Sales Return</h5>
-            <button type="button" class="btn btn-sm btn-outline-primary" id="addReturnRow">Add line</button>
+            <h5 class="card-title mb-0" style="color:red">Sales Return</h5>
+            <button type="button" class="btn btn-sm btn-danger" id="addReturnRow">Add line</button>
           </div>
           <p class="form-text">The same barcode is listed from item master even when stock is zero. F2 searches barcode. F3 searches article. Enter in quantity adds the next line.</p>
           <div class="table-responsive">
             <table class="table table-sm entry-grid table-bordered" id="returnTable">
               <thead>
                 <tr>
-                  <th>S.No</th>
-                  <th>Barcode</th>
-                  <th>Description</th>
-                  <th>HSN</th>
-                  <th>Tax</th>
-                  <th>MRP</th>
-                  <th>Selling</th>
-                  <th>Land</th>
-                  <th>Qty</th>
-                  <th>Amount</th>
-                  <th>Discount</th>
-                  <th>Taxable</th>
-                  <th>CGST</th>
-                  <th>SGST</th>
-                  <th>IGST</th>
-                  <th>Profit</th>
-                  <th>Profit %</th>
-                  <th>ID</th>
+                  <th style="color:red">S.No</th>
+                  <th style="color:red">Barcode</th>
+                  <th style="color:red">Description</th>
+                  <th style="color:red">HSN</th>
+                  <th style="color:red">Tax</th>
+                  <th style="color:red">MRP</th>
+                  <th style="color:red">Selling</th>
+                  <th style="color:red">Land</th>
+                  <th style="color:red">Qty</th>
+                  <th style="color:red">Amount</th>
+                  <th style="color:red">Discount</th>
+                  <th style="color:red">Taxable</th>
+                  <th style="color:red">CGST</th>
+                  <th style="color:red">SGST</th>
+                  <th style="color:red">IGST</th>
+                  <th style="color:red">Profit</th>
+                  <th style="color:red">Profit %</th>
+                  <th style="color:red">ID</th>
                   <th></th>
                 </tr>
               </thead>

@@ -394,6 +394,14 @@
 
   form.addEventListener("keydown", function (event) {
     var target = event.target;
+    //chat gpt
+    if (
+  target.classList.contains("js-qty") &&
+  (event.key === "." || event.key === ",")
+) {
+  event.preventDefault();
+  return;
+}
     if (event.key === "Enter" && target.tagName === "INPUT") {
       event.preventDefault();
       if (target.classList.contains("js-qty")) {

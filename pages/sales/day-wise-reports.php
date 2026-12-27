@@ -43,7 +43,7 @@ $sql = "SELECT h.id, h.bill_no, h.bill_date, c.customer_name, h.sale_amount, h.r
     LEFT JOIN sales_payments p ON p.sales_id = h.id
     WHERE " . implode(" AND ", $where) . "
     GROUP BY h.id, h.bill_no, h.bill_date, c.customer_name, h.sale_amount, h.return_amount, h.bill_amount
-    ORDER BY h.bill_date, h.bill_no";
+    ORDER BY h.bill_date desc, h.bill_no desc";
 $stmt = $con->prepare($sql);
 purchase_bind($stmt, $types, $params);
 $stmt->execute();
