@@ -16,12 +16,12 @@ if(isset($_POST['login'])){
         $_SESSION['user_id'] = $data['user_id']; 
         $_SESSION['user_name'] = $data['user_name'];
         $_SESSION['user_password'] = $data['user_password'];
-
+        $_SESSION["success_notification"] = "Welcome To Gsoft Technologies";
        header("Location: ".BASE_URL."dashboard.php");
     }else{
 
         $_SESSION['failure_notification'] = "User Does Not Exist";
-        header("Location: ".BASE_URL."/");
+        header("Location: ".BASE_URL);
     }
 }
 

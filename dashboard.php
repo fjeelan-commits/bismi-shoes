@@ -1,10 +1,12 @@
 
 <?php include("./config/config.php");
 include(DIR_URL."database/dbConnection.php");
+include(DIR_URL."includes/notification.php");
 if (!isset($_SESSION['user_name'])) {
   header("Location: ".BASE_URL);
   exit();
 }
+
 $todayPurchaseNet = "0.00";
 $purchaseToday = $con->query("SELECT COALESCE(SUM(net_amount),0) AS net FROM purchase_header WHERE grn_date = CURDATE()");
 if ($purchaseToday) {
@@ -19,6 +21,8 @@ include(DIR_URL."includes/header.php");
 include(DIR_URL."includes/navbar.php");
 include(DIR_URL."includes/sidebar.php");
 ?>
+
+<?php displayNotifications(); ?>
 
   <main id="main" class="main">
 
@@ -36,7 +40,7 @@ include(DIR_URL."includes/sidebar.php");
       <div class="row">
 
         <!-- Left side columns -->
-        <div class="col-lg-8">
+        <div class="col-lg-12">
           <div class="row">
 
             <!-- Sales Card -->

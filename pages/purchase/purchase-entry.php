@@ -121,35 +121,35 @@ include(DIR_URL . "includes/sidebar.php");
 
       <div class="row">
             <div class="col-md">
-               <div class="card">
-                <div class="card-body">
+               <div class="card p-2">
+                <div class="card-body" style="font-size:11px">
                   <div class="row g-3 mt-1">
                     <div class="col-lg-5">
                       <label for="supplier_name" class="form-label">Supplier Name</label>
-                      <input type="text" name="supplier_name" id="supplier_name" class="form-control" value="<?php echo purchase_h($state["supplier_name"]); ?>" placeholder="Type and press F2">
+                      <input style="font-size:10px" type="text" name="supplier_name" id="supplier_name" class="form-control" value="<?php echo purchase_h($state["supplier_name"]); ?>" placeholder="Type and press F2">
                       <div class="form-text">F2 finds a supplier. F3 opens the supplier form.</div>
                     </div>
                     <div class="col-lg-7">
                       <div class="row g-2">
                         <div class="col-md-4">
                           <label class="form-label" for="grn">GRN</label>
-                          <input type="text" id="grn" class="form-control" value="<?php echo purchase_h($state["grn"]); ?>" readonly>
+                          <input style="font-size:10px" type="text" id="grn" class="form-control" value="<?php echo purchase_h($state["grn"]); ?>" readonly>
                         </div>
                         <div class="col-md-4">
                           <label class="form-label" for="grn_date">GRN Date</label>
-                          <input type="text" id="grn_date" class="form-control" value="<?php echo purchase_h($state["grn_date"]); ?>" readonly>
+                          <input style="font-size:10px" type="text" id="grn_date" class="form-control" value="<?php echo purchase_h($state["grn_date"]); ?>" readonly>
                         </div>
                         <div class="col-md-4">
                           <label class="form-label" for="invoice_no">Invoice No.</label>
-                          <input type="text" name="invoice_no" id="invoice_no" class="form-control" maxlength="50" value="<?php echo purchase_h($state["invoice_no"]); ?>" required>
+                          <input style="font-size:10px" type="text" name="invoice_no" id="invoice_no" class="form-control" maxlength="50" value="<?php echo purchase_h($state["invoice_no"]); ?>" required>
                         </div>
                         <div class="col-md-4">
                           <label class="form-label" for="invoice_date">Invoice Date</label>
-                          <input type="date" name="invoice_date" id="invoice_date" class="form-control" value="<?php echo purchase_h($state["invoice_date"]); ?>" required>
+                          <input style="font-size:10px" type="date" name="invoice_date" id="invoice_date" class="form-control" value="<?php echo purchase_h($state["invoice_date"]); ?>" required>
                         </div>
                         <div class="col-md-4 mb-4">
                           <label class="form-label" for="invoice_amount">Invoice Amount</label>
-                          <input type="number" name="invoice_amount" id="invoice_amount" class="form-control" min="0" step="0.01" value="<?php echo purchase_h($state["invoice_amount"]); ?>" required>
+                          <input style="font-size:10px" type="number" name="invoice_amount" id="invoice_amount" class="form-control" min="0" step="0.01" value="<?php echo purchase_h($state["invoice_amount"]); ?>" required>
                         </div>
                       </div>
                     </div>
@@ -160,7 +160,7 @@ include(DIR_URL . "includes/sidebar.php");
             <div class="col-md">
                 
                   <div class="card">
-                    <div class="card-body">
+                    <div class="card-body" style="font-size:10px">
                       <div class="d-flex justify-content-between align-items-center">
                         <h5 class="card-title mb-0">Add / Less</h5>
                         <button type="button" class="btn btn-sm btn-outline-primary" id="addAddlessRow">Add line</button>
@@ -216,7 +216,7 @@ include(DIR_URL . "includes/sidebar.php");
       </div> -->
 
       <div class="card">
-        <div class="card-body">
+        <div class="card-body" style="font-size:10px">
           <div class="d-flex justify-content-between align-items-center">
             <h5 class="card-title mt-0">Items</h5>
             <button type="button" class="btn btn-sm btn-outline-primary" id="addItemRow">Add line</button>

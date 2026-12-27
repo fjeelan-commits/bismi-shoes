@@ -317,3 +317,19 @@
   }
 
 })();
+
+/* Premium Top Right Notification */
+
+setTimeout(function () {
+    document.querySelectorAll(".custom-toast").forEach(function (toast) {
+
+        toast.style.transition = "opacity 0.4s ease, transform 0.4s ease";
+        toast.style.opacity = "0";
+        toast.style.transform = "translateX(40px)";
+
+        setTimeout(function () {
+            toast.remove();
+        }, 400);
+
+    });
+}, 5000);

@@ -2,6 +2,7 @@
 ob_start();
 include("../../config/config.php");
 include(DIR_URL."database/dbConnection.php");
+include(DIR_URL."includes/notification.php");
 if (!isset($_SESSION['user_name'])) {
     header("Location: ".BASE_URL);
     exit;
@@ -163,12 +164,8 @@ function supplier_value($value) {
     <div class="row">
       <div class="col-lg-12">
 
-        <?php if (isset($_SESSION['success_notification'])) { ?>
-          <div class="alert alert-success bg-success text-light border-0 alert-dismissible fade show" role="alert">
-            <?php echo supplier_value($_SESSION['success_notification']); ?>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
-          </div>
-        <?php unset($_SESSION['success_notification']); } ?>
+      <?php displayNotifications(); ?>
+        
 
         <?php if ($nameError !== "") { ?>
           <div class="alert alert-danger bg-danger text-light border-0 alert-dismissible fade show" role="alert">

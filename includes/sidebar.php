@@ -85,11 +85,11 @@
               <i class="bi bi-circle"></i><span>Purchase Entry</span>
             </a>
           </li>
-          <li>
+          <!-- <li>
             <a href="forms-layouts.html">
               <i class="bi bi-circle"></i><span>Purchase Return</span>
             </a>
-          </li>
+          </li> -->
           <li>
             <a href="<?php echo BASE_URL; ?>pages/purchase/purchase-list.php" class="<?php echo ($currentPage === 'purchase-list.php' || $currentPage === 'purchase-print.php') ? 'active' : ''; ?>">
               <i class="bi bi-circle"></i><span>Reports</span>
@@ -156,13 +156,13 @@
             <span>GSTR1</span>
           </a>
         </li>
-        <li>
+        <!-- <li>
           <a href="<?php echo BASE_URL; ?>pages/reports/gst3b-reports.php"
              class="<?php echo $currentPage === 'gst3b-reports.php' ? 'active' : ''; ?>">
             <i class="bi bi-circle"></i>
             <span>GSTR3B</span>
           </a>
-        </li>
+        </li> -->
       </ul>
     </li>
 
@@ -221,7 +221,7 @@
         </ul>
       </li><!-- End Tables Nav -->
 
-      <li class="nav-item">
+      <!-- <li class="nav-item">
         <a class="nav-link collapsed" data-bs-target="#charts-nav" data-bs-toggle="collapse" href="#">
           <i class="bi bi-bar-chart"></i><span>Charts</span><i class="bi bi-chevron-down ms-auto"></i>
         </a>
@@ -242,7 +242,8 @@
             </a>
           </li>
         </ul>
-      </li><!-- End Charts Nav -->
+      </li> -->
+      <!-- End Charts Nav -->
 
      
 

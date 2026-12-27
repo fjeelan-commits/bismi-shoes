@@ -3,6 +3,7 @@
 
 include("config/config.php");
 include(DIR_URL."includes/header.php");
+include(DIR_URL."includes/notification.php");
 include("database/dbConnection.php");
 if(isset($_SESSION['user_name'])){
   header("Location: ".BASE_URL."already-logged.php");
@@ -13,18 +14,8 @@ if(isset($_SESSION['user_name'])){
 
 ?>
 
-<?php 
- if(isset($_SESSION['failure_notification'])){
 
-?>
-<div class="alert alert-danger bg-danger text-light border-0 alert-dismissible fade show" role="alert">
-                <?php echo $_SESSION['failure_notification'];?>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
-              </div>
-
-<?php }
-unset($_SESSION['failure_notification']);
-?>
+<?php displayNotifications(); ?>
   <main>
     <div class="container">
 
