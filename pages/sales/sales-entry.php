@@ -6,7 +6,13 @@ include(DIR_URL . "includes/sales_lib.php");
 purchase_require_login();
 
 $error = "";
+$success = "";
 $salesId = isset($_GET["id"]) ? (int) $_GET["id"] : 0;
+$printId = isset($_GET["print"]) ? (int) $_GET["print"] : 0;
+if (isset($_SESSION["sales_success"])) {
+    $success = $_SESSION["sales_success"];
+    unset($_SESSION["sales_success"]);
+}
 $today = date("Y-m-d");
 $shopState = sales_shop_state($con);
 
@@ -56,9 +62,9 @@ if (isset($_POST["save"])) {
     $result = sales_save($con, $_POST);
     if ($result["ok"]) {
         $_SESSION["sales_success"] = "Bill saved";
-        $target = "sales-list.php";
+        $target = "sales-entry.php";
         if (!empty($result["print"])) {
-            $target = "sales-print.php?id=" . (int) $result["id"] . "&autoprint=1";
+            $target .= "?print=" . (int) $result["id"];
         }
         header("Location: " . BASE_URL . "pages/sales/" . $target);
         exit;
@@ -138,6 +144,9 @@ include(DIR_URL . "includes/sidebar.php");
   </div>
 
   <section class="section">
+    <?php if ($success !== "") { ?>
+      <div class="alert alert-success bg-success text-light border-0" role="alert"><?php echo sales_h($success); ?></div>
+    <?php } ?>
     <?php if ($error !== "") { ?>
       <div class="alert alert-danger bg-danger text-light border-0" role="alert"><?php echo sales_h($error); ?></div>
     <?php } ?>
@@ -190,7 +199,7 @@ include(DIR_URL . "includes/sidebar.php");
             <h5 class="card-title mb-0">Sales</h5>
             <button type="button" class="btn btn-sm btn-outline-primary" id="addSaleRow">Add line</button>
           </div>
-          <p class="form-text">Scan a barcode and press Enter. Only pairs with stock on hand are listed.</p>
+          <p class="form-text">Scan a barcode and press Enter. F2 searches barcode. F3 searches article. Only items with stock on hand are listed. Enter in quantity adds the next line.</p>
           <div class="table-responsive">
             <table class="table table-sm entry-grid table-bordered" id="saleTable">
               <thead>
@@ -228,7 +237,7 @@ include(DIR_URL . "includes/sidebar.php");
             <h5 class="card-title mb-0">Sales Return</h5>
             <button type="button" class="btn btn-sm btn-outline-primary" id="addReturnRow">Add line</button>
           </div>
-          <p class="form-text">The same barcode is listed from item master even when stock is zero.</p>
+          <p class="form-text">The same barcode is listed from item master even when stock is zero. F2 searches barcode. F3 searches article. Enter in quantity adds the next line.</p>
           <div class="table-responsive">
             <table class="table table-sm entry-grid table-bordered" id="returnTable">
               <thead>
@@ -357,6 +366,8 @@ include(DIR_URL . "includes/sidebar.php");
 <script>
 window.SALES_ENTRY = <?php echo json_encode(array(
     "lookupUrl" => BASE_URL . "pages/sales/lookup.php",
+    "printUrl" => BASE_URL . "pages/sales/sales-print.php",
+    "printId" => $printId,
     "customerForm" => BASE_URL . "pages/masters/customer-master.php?popup=1",
     "salesmanForm" => BASE_URL . "pages/masters/salesman-master.php?popup=1",
     "shopState" => $shopState,

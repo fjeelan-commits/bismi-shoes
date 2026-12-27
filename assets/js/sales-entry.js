@@ -316,6 +316,9 @@
     var body = new URLSearchParams();
     body.set("action", lookupState.action);
     body.set("q", lookupFilter.value.trim());
+    if (lookupState.search) {
+      body.set("search", lookupState.search);
+    }
     if (lookupState.barcode) {
       body.set("barcode", lookupState.barcode);
     }
@@ -330,7 +333,7 @@
       }
       var rows = data.rows || [];
       var filter = lookupFilter.value.trim().toLowerCase();
-      if (lookupState.action === "items" && filter !== "") {
+      if (lookupState.action === "items" && !lookupState.search && filter !== "") {
         rows = rows.filter(function (row) {
           return String(row.description || "").toLowerCase().indexOf(filter) >= 0;
         });
@@ -364,6 +367,25 @@
     row.querySelector(".js-land").value = data.land_cost || "";
     row.querySelector(".js-item-id").value = data.id || "";
     row.querySelector(".js-qty").focus();
+  }
+
+  function itemChoiceLabel(row) {
+    return row.barcode + " / " + row.article + " / " + row.color + " / " + row.size + " / MRP " + row.mrp + " / " + row.selling_price + " / On hand " + row.qty_on_hand;
+  }
+
+  function openItemSearch(inputEl, search) {
+    var mode = inputEl.closest("tbody") === returnBody ? "return" : "sale";
+    openLookup({
+      action: "items",
+      title: (mode === "return" ? "Return items by " : "Stock by ") + search,
+      search: search,
+      mode: mode,
+      q: inputEl.value.trim(),
+      label: itemChoiceLabel,
+      onPick: function (row) {
+        fillItem(rowOf(inputEl), row);
+      }
+    });
   }
 
   function lookupBarcode(inputEl) {
@@ -413,7 +435,16 @@
     var target = event.target;
     if (event.key === "Enter" && target.tagName === "INPUT") {
       event.preventDefault();
-      if (target.classList.contains("js-barcode")) {
+      if (target.classList.contains("js-qty")) {
+        var qtyBody = target.closest("tbody");
+        var qtyGroup = qtyBody === returnBody ? "returns" : "sales";
+        addLine(qtyBody, qtyGroup);
+        recalc();
+        var added = qtyBody.lastElementChild;
+        if (added) {
+          added.querySelector(".js-barcode").focus();
+        }
+      } else if (target.classList.contains("js-barcode")) {
         lookupBarcode(target);
       } else {
         focusNext(target);
@@ -446,6 +477,8 @@
             document.getElementById("salesman_id").value = row.id;
           }
         });
+      } else if (target.classList.contains("js-barcode")) {
+        openItemSearch(target, "barcode");
       }
     }
     if (event.key === "F3") {
@@ -454,6 +487,8 @@
         openMaster(cfg.customerForm);
       } else if (target.id === "salesman_name") {
         openMaster(cfg.salesmanForm);
+      } else if (target.classList.contains("js-barcode")) {
+        openItemSearch(target, "article");
       }
     }
   });
@@ -547,4 +582,27 @@
     startingReturns.forEach(function (line) { addLine(returnBody, "returns", line); });
   }
   recalc();
+
+  if (!cfg.state.sales_id) {
+    var firstBarcode = saleBody.querySelector(".js-barcode");
+    if (firstBarcode) {
+      firstBarcode.focus();
+    }
+  }
+
+  if (cfg.printId) {
+    var frame = document.createElement("iframe");
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.position = "fixed";
+    frame.style.left = "-10000px";
+    frame.style.top = "0";
+    frame.style.width = "420px";
+    frame.style.height = "800px";
+    frame.style.border = "0";
+    frame.src = cfg.printUrl + "?id=" + encodeURIComponent(cfg.printId) + "&autoprint=1&bare=1";
+    document.body.appendChild(frame);
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", "sales-entry.php");
+    }
+  }
 })();

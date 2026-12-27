@@ -55,18 +55,33 @@ if ($action === "salesmen") {
 
 if ($action === "items") {
     $barcode = isset($_POST["barcode"]) ? trim($_POST["barcode"]) : "";
+    $search = isset($_POST["search"]) ? $_POST["search"] : "";
     $mode = isset($_POST["mode"]) && $_POST["mode"] === "return" ? "return" : "sale";
-    if ($barcode === "") {
+    $useSearch = ($search === "barcode" || $search === "article");
+    if (!$useSearch && $barcode === "") {
         echo json_encode(array("ok" => true, "rows" => array()));
         exit;
     }
-    $sql = sales_item_select_sql() . " WHERE im.barcode = ?";
-    if ($mode === "sale") {
-        $sql .= " AND st.qty_on_hand > 0";
+    if ($useSearch) {
+        $q = isset($_POST["q"]) ? trim($_POST["q"]) : "";
+        $like = "%" . $q . "%";
+        $column = $search === "article" ? "a.name" : "im.barcode";
+        $sql = sales_item_select_sql() . " WHERE " . $column . " LIKE ?";
+        if ($mode === "sale") {
+            $sql .= " AND COALESCE(st.qty_on_hand, 0) > 0";
+        }
+        $sql .= " ORDER BY im.barcode, im.id LIMIT 30";
+        $stmt = $con->prepare($sql);
+        $stmt->bind_param("s", $like);
+    } else {
+        $sql = sales_item_select_sql() . " WHERE im.barcode = ?";
+        if ($mode === "sale") {
+            $sql .= " AND st.qty_on_hand > 0";
+        }
+        $sql .= " ORDER BY im.id LIMIT 30";
+        $stmt = $con->prepare($sql);
+        $stmt->bind_param("s", $barcode);
     }
-    $sql .= " ORDER BY im.id LIMIT 30";
-    $stmt = $con->prepare($sql);
-    $stmt->bind_param("s", $barcode);
     $stmt->execute();
     $rows = array();
     $result = $stmt->get_result();
