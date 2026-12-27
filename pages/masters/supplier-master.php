@@ -174,7 +174,7 @@ function supplier_value($value) {
           </div>
         <?php unset($_SESSION['nameError']); } ?>
 
-        <div class="card">
+        <div class="card rounded-4">
           <div class="card-body">
             <h5 class="card-title"><?php echo $editId > 0 ? "Edit Supplier" : "Add Supplier"; ?></h5>
 
@@ -250,7 +250,7 @@ function supplier_value($value) {
           </div>
         </div>
 
-        <div class="card">
+        <div class="card rounded-4">
           <div class="card-body">
             <h5 class="card-title">Suppliers</h5>
             <div class="table-responsive">

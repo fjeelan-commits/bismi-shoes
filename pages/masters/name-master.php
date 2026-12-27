@@ -142,7 +142,7 @@ if (!$popup) {
           </div>
         <?php } ?>
 
-        <div class="card">
+        <div class="card rounded-4">
           <div class="card-body">
             <h5 class="card-title"><?php echo $editId > 0 ? "Edit " . purchase_safe($label) : "Add " . purchase_safe($label); ?></h5>
             <form class="row g-3" method="post" action="name-master.php?type=<?php echo urlencode($type); ?><?php echo $popup ? "&popup=1" : ""; ?>">
@@ -163,7 +163,7 @@ if (!$popup) {
           </div>
         </div>
 
-        <div class="card">
+        <div class="card rounded-4">
           <div class="card-body">
             <h5 class="card-title"><?php echo purchase_safe($label); ?> List</h5>
             <div class="table-responsive">

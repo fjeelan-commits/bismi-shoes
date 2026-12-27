@@ -1386,3 +1386,233 @@ font-size: 12px;
 .custom-toast.error .toast-icon {
     color: #dc3545;
 }
+
+
+
+/* Purchase Entry Cards */
+.purchase-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    margin-bottom: 0;
+}
+
+/* Card Header */
+.purchase-card-header {
+    background:  #012970;
+    /* #f5f8fc; */
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 12px 15px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+/* Card Body */
+.purchase-card .card-body {
+    padding: 15px;
+    font-size: 12px;
+}
+
+/* Labels */
+.purchase-card .form-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #344054;
+    margin-bottom: 5px;
+}
+
+/* Input Fields */
+.purchase-card .form-control {
+    min-height: 34px;
+    border-radius: 5px;
+    border-color: #dce3ec;
+    background-color: #fff;
+}
+
+.purchase-card .form-control:focus {
+    border-color: #4154f1;
+    box-shadow: 0 0 0 2px rgba(65, 84, 241, 0.10);
+}
+
+/* Add Less Table */
+#addlessTable {
+    font-size: 11px;
+    margin-bottom: 0;
+}
+
+#addlessTable thead th {
+    /* background: #f5f8fc; */
+    color: #344054;
+    font-weight: 700;
+    white-space: nowrap;
+    padding: 8px;
+}
+
+/* Helper Text */
+.purchase-card .form-text {
+    font-size: 10px;
+    color: #7b8494;
+}
+
+/* Responsive */
+@media (max-width: 991px) {
+    .purchase-card {
+        height: auto !important;
+    }
+}
+
+/* Add / Less Table */
+/* #addlessTable {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 11px;
+    margin-bottom: 0;
+}
+
+#addlessTable th,
+#addlessTable td {
+    padding: 5px 3px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#addlessTable th:nth-child(1) { width: 10%; }
+#addlessTable th:nth-child(2) { width: 10%; }
+#addlessTable th:nth-child(3) { width: 10%; }
+#addlessTable th:nth-child(4) { width: 10%; }
+#addlessTable th:nth-child(5) { width: 10%; }
+#addlessTable th:nth-child(6) { width: 5%; } */
+
+/* Remove horizontal scrolling */
+/* #addlessTable {
+    min-width: 0;
+} */
+
+
+#addlessTable {
+    width: 100%;
+    table-layout: fixed;
+}
+
+#addlessTable th:nth-child(1) { width: 8%; }
+#addlessTable th:nth-child(2) { width: 35%; }
+#addlessTable th:nth-child(3) { width: 19%; }
+#addlessTable th:nth-child(4) { width: 19%; }
+#addlessTable th:nth-child(5) { width: 7%; }
+#addlessTable th:nth-child(6) { width: 5%; }
+
+/* Prevent input overlapping */
+#addlessTable td {
+    padding: 3px;
+    overflow: hidden;
+}
+
+#addlessTable td input,
+#addlessTable td select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    font-size: 11px;
+    padding: 3px;
+}
+
+
+/* Purchase Items - Full Width Grid */
+#itemTable {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 10px;
+    margin-bottom: 0;
+}
+
+/* Header */
+#itemTable thead th {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 10px;
+    padding: 6px 2px;
+    text-align: center;
+    background: #012970 !important;
+    color: white;
+}
+
+/* Body */
+#itemTable tbody td {
+    padding: 2px;
+    vertical-align: middle;
+}
+
+/* Input Fields */
+#itemTable tbody td input {
+    width: 100%;
+    min-width: 0;
+    height: 28px;
+    padding: 2px;
+    font-size: 10px;
+    text-align: center;
+}
+
+/* Remove horizontal scrolling */
+.table-scroll {
+    max-height: 250px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+/* Column widths */
+#itemTable th:nth-child(1)  { width: 3%; }
+#itemTable th:nth-child(2)  { width: 8%; }
+#itemTable th:nth-child(3)  { width: 6%; }
+#itemTable th:nth-child(4)  { width: 7%; }
+#itemTable th:nth-child(5)  { width: 6%; }
+#itemTable th:nth-child(6)  { width: 5%; }
+#itemTable th:nth-child(7)  { width: 6%; }
+#itemTable th:nth-child(8)  { width: 4%; }
+#itemTable th:nth-child(9)  { width: 5%; }
+#itemTable th:nth-child(10) { width: 4%; }
+#itemTable th:nth-child(11) { width: 6%; }
+#itemTable th:nth-child(12) { width: 8%; }
+#itemTable th:nth-child(13) { width: 7%; }
+#itemTable th:nth-child(14) { width: 5%; }
+#itemTable th:nth-child(15) { width: 7%; }
+#itemTable th:nth-child(16) { width: 5%; }
+#itemTable th:nth-child(17) { width: 3%; }
+
+
+/* Add / Less vertical scrolling */
+#addlessTable {
+    width: 100%;
+    table-layout: fixed;
+    margin-bottom: 0;
+}
+
+/* Fixed height with vertical scroll */
+.addless-scroll {
+    max-height: 120px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+/* Sticky table header */
+#addlessTable thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #012970;
+    color: white;
+}
+
+/* Prevent horizontal overflow */
+#addlessTable td {
+    overflow: hidden;
+}
+
+#addlessTable td input,
+#addlessTable td select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}

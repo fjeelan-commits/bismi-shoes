@@ -148,7 +148,7 @@ if (!$popup) {
           </div>
         <?php } ?>
 
-        <div class="card">
+        <div class="card rounded-4">
           <div class="card-body">
             <h5 class="card-title"><?php echo $editId > 0 ? "Edit Customer" : "Add Customer"; ?></h5>
             <form class="row g-3" method="post" action="<?php echo purchase_h($action); ?>">
@@ -217,11 +217,11 @@ if (!$popup) {
           </div>
         </div>
 
-        <div class="card">
+        <div class="card rounded-4">
           <div class="card-body">
             <h5 class="card-title">Customers</h5>
             <div class="table-responsive">
-              <table class="table table-striped table-hover table-bordered">
+              <table class="table table-striped table-hover table-bordered datatable">
                 <thead>
                   <tr>
                     <th>S.No</th>

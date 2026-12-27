@@ -119,37 +119,151 @@ include(DIR_URL . "includes/sidebar.php");
       <input type="hidden" name="purchase_id" value="<?php echo (int) $state["purchase_id"]; ?>">
       <input type="hidden" name="supplier_id" id="supplier_id" value="<?php echo purchase_h($state["supplier_id"]); ?>">
 
-      <div class="row">
+      <!-- chat gpt -->
+
+
+<div class="row g-3 align-items-stretch">
+
+    <!-- Supplier Details Card -->
+    <div class="col-lg-6">
+        <div class="card purchase-card h-100">
+            <div class="card-header purchase-card-header">
+                <i class="bi bi-truck me-2"></i>
+                Supplier & Invoice Details
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label for="supplier_name" class="form-label">Supplier Name</label>
+                        <input style="font-size:12px;font-weight:bold"
+                            type="text" name="supplier_name" id="supplier_name"
+                            class="form-control"
+                            value="<?php echo purchase_h($state["supplier_name"]); ?>"
+                            placeholder="Type and press F2">
+                        <div class="form-text text-center">F2 - Find Supplier | F3 - New Supplier</div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label" for="grn">GRN</label>
+                        <input style="font-size:12px;font-weight:bold"
+                            type="text" id="grn" class="form-control"
+                            value="<?php echo purchase_h($state["grn"]); ?>" readonly>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label" for="grn_date">GRN Date</label>
+                        <input style="font-size:12px;font-weight:bold"
+                            type="text" id="grn_date" class="form-control"
+                            value="<?php echo purchase_h($state["grn_date"]); ?>" readonly>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label" for="invoice_no">Invoice No.</label>
+                        <input style="font-size:12px;font-weight:bold"
+                            type="text" name="invoice_no" id="invoice_no"
+                            class="form-control" maxlength="50"
+                            value="<?php echo purchase_h($state["invoice_no"]); ?>" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label" for="invoice_date">Invoice Date</label>
+                        <input style="font-size:12px;font-weight:bold"
+                            type="date" name="invoice_date" id="invoice_date"
+                            class="form-control"
+                            value="<?php echo purchase_h($state["invoice_date"]); ?>" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label" for="invoice_amount">Invoice Amount</label>
+                        <input style="font-size:12px;font-weight:bold"
+                            type="number" name="invoice_amount" id="invoice_amount"
+                            class="form-control" min="0" step="0.01"
+                            value="<?php echo purchase_h($state["invoice_amount"]); ?>" required>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add / Less Card -->
+    <div class="col-lg-6">
+        <div class="card purchase-card h-100">
+
+            <div class="card-header purchase-card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-calculator me-2"></i>Add / Less</span>
+
+                <button type="button" class="btn btn-sm btn-light"
+                    id="addAddlessRow">
+                    <i class="bi bi-plus-lg"></i> Add line
+                </button>
+            </div>
+
+            <div class="card-body d-flex flex-column">
+
+                <div class="w-100 addless-scroll">
+                    <table class="table table-sm entry-grid table-bordered mb-2"
+                        id="addlessTable">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Description</th>
+                                <th>Add</th>
+                                <th>Less</th>
+                                <th>ID</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <p class="form-text text-center mb-0 mt-auto">
+                    F2 on Description lists every ledger. F2 on Add lists addition
+                    ledgers. F2 on Less lists deduction ledgers. F3 opens the ledger form.
+                </p>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+      <!-- <div class="row">
             <div class="col-md">
                <div class="card p-2">
-                <div class="card-body" style="font-size:11px">
+                <div class="card-body" style="font-size:12px">
                   <div class="row g-3 mt-1">
-                    <div class="col-lg-5">
+                    <div class="col-md">
                       <label for="supplier_name" class="form-label">Supplier Name</label>
-                      <input style="font-size:10px" type="text" name="supplier_name" id="supplier_name" class="form-control" value="<?php echo purchase_h($state["supplier_name"]); ?>" placeholder="Type and press F2">
-                      <div class="form-text">F2 finds a supplier. F3 opens the supplier form.</div>
+                      <input style="font-size:12px;font-weight:bold" type="text" name="supplier_name" id="supplier_name" class="form-control" value="<?php echo purchase_h($state["supplier_name"]); ?>" placeholder="Type and press F2">
+                      <div class="form-text text-center">F2 finds a supplier. F3 opens the supplier form.</div>
                     </div>
-                    <div class="col-lg-7">
+                    <div class="col-md-8">
                       <div class="row g-2">
                         <div class="col-md-4">
                           <label class="form-label" for="grn">GRN</label>
-                          <input style="font-size:10px" type="text" id="grn" class="form-control" value="<?php echo purchase_h($state["grn"]); ?>" readonly>
+                          <input style="font-size:12px;font-weight:bold" type="text" id="grn" class="form-control" value="<?php echo purchase_h($state["grn"]); ?>" readonly>
                         </div>
+                        
                         <div class="col-md-4">
                           <label class="form-label" for="grn_date">GRN Date</label>
-                          <input style="font-size:10px" type="text" id="grn_date" class="form-control" value="<?php echo purchase_h($state["grn_date"]); ?>" readonly>
+                          <input style="font-size:12px;font-weight:bold" type="text" id="grn_date" class="form-control" value="<?php echo purchase_h($state["grn_date"]); ?>" readonly>
                         </div>
                         <div class="col-md-4">
                           <label class="form-label" for="invoice_no">Invoice No.</label>
-                          <input style="font-size:10px" type="text" name="invoice_no" id="invoice_no" class="form-control" maxlength="50" value="<?php echo purchase_h($state["invoice_no"]); ?>" required>
+                          <input style="font-size:12px;font-weight:bold" type="text" name="invoice_no" id="invoice_no" class="form-control" maxlength="50" value="<?php echo purchase_h($state["invoice_no"]); ?>" required>
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label" for="invoice_date">Invoice Date</label>
+                          <input style="font-size:12px;font-weight:bold" type="date" name="invoice_date" id="invoice_date" class="form-control" value="<?php echo purchase_h($state["invoice_date"]); ?>" required>
                         </div>
                         <div class="col-md-4">
-                          <label class="form-label" for="invoice_date">Invoice Date</label>
-                          <input style="font-size:10px" type="date" name="invoice_date" id="invoice_date" class="form-control" value="<?php echo purchase_h($state["invoice_date"]); ?>" required>
-                        </div>
-                        <div class="col-md-4 mb-4">
                           <label class="form-label" for="invoice_amount">Invoice Amount</label>
-                          <input style="font-size:10px" type="number" name="invoice_amount" id="invoice_amount" class="form-control" min="0" step="0.01" value="<?php echo purchase_h($state["invoice_amount"]); ?>" required>
+                          <input style="font-size:12px;font-weight:bold" type="number" name="invoice_amount" id="invoice_amount" class="form-control" min="0" step="0.01" value="<?php echo purchase_h($state["invoice_amount"]); ?>" required>
                         </div>
                       </div>
                     </div>
@@ -180,11 +294,11 @@ include(DIR_URL . "includes/sidebar.php");
                           <tbody></tbody>
                         </table>
                       </div>
-                      <p class="form-text mb-0">F2 on Description lists every ledger. F2 on Add lists addition ledgers. F2 on Less lists deduction ledgers. F3 opens the ledger form.</p>
+                      <p class="text-center mb-0">F2 on Description lists every ledger. F2 on Add lists addition ledgers. F2 on Less lists deduction ledgers. F3 opens the ledger form.</p>
                     </div>
                   </div>
             </div>
-      </div>
+      </div> -->
 <!-- 
       <div class="row">
         <div class="col-lg-5 ms-auto">
@@ -215,8 +329,8 @@ include(DIR_URL . "includes/sidebar.php");
         </div>
       </div> -->
 
-      <div class="card">
-        <div class="card-body" style="font-size:10px">
+      <!-- <div class="card">
+        <div class="card-body" style="font-size:13px">
           <div class="d-flex justify-content-between align-items-center">
             <h5 class="card-title mt-0">Items</h5>
             <button type="button" class="btn btn-sm btn-outline-primary" id="addItemRow">Add line</button>
@@ -281,7 +395,121 @@ include(DIR_URL . "includes/sidebar.php");
             </div>
           </div>
         </div>
-      </div>
+      </div> -->
+
+      <!-- chat gpt -->
+       <br>
+        <div class="card purchase-card items-card">
+
+            <!-- Items Card Header -->
+            <div class="card-header purchase-card-header d-flex justify-content-between align-items-center">
+                <span>
+                    <i class="bi bi-box-seam me-2"></i>
+                    Purchase Items
+                </span>
+
+                <button type="button" class="btn btn-sm btn-light" id="addItemRow">
+                    <i class="bi bi-plus-lg"></i> Add line
+                </button>
+            </div>
+
+            <div class="card-body">
+
+                <!-- Items Table -->
+                <div class="table-scroll">
+                    <table class="table table-sm entry-grid table-bordered mb-0" id="itemTable">
+                        <thead>
+                            <tr>
+                                <th>S.No</th>
+                                <th>Barcode</th>
+                                <th>Brand</th>
+                                <th>Product</th>
+                                <th>Article</th>
+                                <th>Color</th>
+                                <th>Category</th>
+                                <th>Size</th>
+                                <th>HSN</th>
+                                <th>Tax</th>
+                                <th>MRP</th>
+                                <th>Selling Price</th>
+                                <th>Cost</th>
+                                <th>Qty</th>
+                                <th>Amount</th>
+                                <th>ID</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- Bottom Section -->
+                <div class="row align-items-start" style="margin-top:60px">
+
+                    <!-- Instructions -->
+                    <div class="col-lg-8">
+                        <div class="purchase-instructions">
+                            <div class="fw-bold mb-2">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Purchase Entry Instructions
+                            </div>
+
+                            <ul class="mb-0">
+                                <li>Scan a barcode and press Enter.</li>
+                                <li>F2 on Barcode lists items from the item master.</li>
+                                <li>On Brand, Product, Article, Color, Category, Size, HSN, Tax and MRP, press F2 to pick an existing name.</li>
+                                <li>Press Enter to keep a unique name or F3 to open that master.</li>
+                                <li>Enter in Qty adds a line and repeats the previous line where the new line is blank.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Totals -->
+                    <div class="col-lg-4">
+                        <div class="purchase-totals">
+
+                            <table class="table table-sm table-bordered mb-2">
+                                <tbody>
+                                    <tr class="total-highlight">
+                                        <th>Total</th>
+                                        <td id="totalQty" class="text-end">0</td>
+                                        <td id="totalAmount" class="text-end">0.00</td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Total Deduction</th>
+                                        <td></td>
+                                        <td id="totalDeduction" class="text-end">0.00</td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Total Addon</th>
+                                        <td></td>
+                                        <td id="totalAddon" class="text-end">0.00</td>
+                                    </tr>
+
+                                    <tr class="net-amount-row">
+                                        <th>Net Amount</th>
+                                        <td></td>
+                                        <td id="netAmount" class="text-end">0.00</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <div id="matchNote" class="small mb-2"></div>
+
+                            <button type="submit" name="save" id="savePurchase"
+                                class="btn btn-primary w-100" disabled>
+                                <i class="bi bi-save me-1"></i> Save Purchase
+                            </button>
+
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
 
     </form>
   </section>
@@ -316,7 +544,7 @@ window.PURCHASE_ENTRY = <?php echo json_encode(array(
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>
 <style>
   .table-scroll {
-    max-height: 180px;
+    max-height: 150px;
     overflow-y: auto;
     overflow-x: auto;
 }
@@ -327,5 +555,9 @@ window.PURCHASE_ENTRY = <?php echo json_encode(array(
     top: 0;
     background: #f8f9fa;
     z-index: 2;
+}
+
+#itemTable tbody td input {
+    font-size:13px;
 }
 </style>
