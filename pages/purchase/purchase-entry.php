@@ -216,7 +216,7 @@ include(DIR_URL . "includes/sidebar.php");
               <tbody></tbody>
             </table>
           </div>
-          <p class="form-text">Scan a barcode and press Enter. If it already exists, pick the item. On Brand, Product, Article, Color, Category, Size, HSN, Tax, and MRP, press Enter to keep a unique name, or F3 to open that master.</p>
+          <p class="form-text">Scan a barcode and press Enter. F2 on Barcode lists items from the item master. On Brand, Product, Article, Color, Category, Size, HSN, Tax, and MRP, press F2 to pick an existing name, Enter to keep a unique name, or F3 to open that master. Enter in Qty adds a line and repeats the previous line where the new line is blank.</p>
 
           <div class="row justify-content-end mt-3">
             <div class="col-md-4">
@@ -271,6 +271,9 @@ window.PURCHASE_ENTRY = <?php echo json_encode(array(
     "nameForm" => BASE_URL . "pages/masters/name-master.php",
     "state" => $state,
     "masters" => array("brand", "product", "article", "color", "category", "size", "hsn", "tax", "mrp"),
+    "masterLabels" => array_map(function ($config) {
+        return $config["label"];
+    }, name_master_map()),
 ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 </script>
 <script src="<?php echo BASE_URL; ?>assets/js/purchase-entry.js"></script>

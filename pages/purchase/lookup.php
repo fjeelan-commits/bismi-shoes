@@ -57,6 +57,47 @@ if ($action === "addless") {
     exit;
 }
 
+if ($action === "names") {
+    $key = isset($_POST["master"]) ? $_POST["master"] : "";
+    $config = name_master_config($key);
+    if (!$config) {
+        echo json_encode(array("ok" => false, "error" => "Unknown lookup"));
+        exit;
+    }
+    $q = isset($_POST["q"]) ? trim($_POST["q"]) : "";
+    $like = "%" . $q . "%";
+    $table = $config["table"];
+    $stmt = $con->prepare("SELECT id, name FROM `$table` WHERE name LIKE ? ORDER BY name LIMIT 40");
+    $stmt->bind_param("s", $like);
+    $stmt->execute();
+    $rows = array();
+    $result = $stmt->get_result();
+    while ($row = $result->fetch_assoc()) {
+        $rows[] = array(
+            "id" => (int) $row["id"],
+            "name" => $row["name"],
+        );
+    }
+    echo json_encode(array("ok" => true, "rows" => $rows));
+    exit;
+}
+
+if ($action === "itemmaster") {
+    $q = isset($_POST["q"]) ? trim($_POST["q"]) : "";
+    $like = "%" . $q . "%";
+    $stmt = $con->prepare(purchase_item_select_sql() . " WHERE im.barcode LIKE ? ORDER BY im.barcode, im.id LIMIT 40");
+    $stmt->bind_param("s", $like);
+    $stmt->execute();
+    $rows = array();
+    $result = $stmt->get_result();
+    while ($row = $result->fetch_assoc()) {
+        $row["id"] = (int) $row["id"];
+        $rows[] = $row;
+    }
+    echo json_encode(array("ok" => true, "rows" => $rows));
+    exit;
+}
+
 if ($action === "ensure") {
     $key = isset($_POST["master"]) ? $_POST["master"] : "";
     $made = purchase_ensure_name($con, $key, isset($_POST["name"]) ? $_POST["name"] : "");

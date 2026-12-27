@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Purchase shortcut check</title></head>
+<body>
+<form id="purchaseForm">
+  <input id="supplier_id" value="1">
+  <input id="invoice_amount" value="">
+  <button type="button" id="addAddlessRow">Add less</button>
+  <table id="addlessTable"><tbody></tbody></table>
+  <button type="button" id="addItemRow">Add line</button>
+  <table id="itemTable"><tbody></tbody></table>
+  <span id="totalQty"></span>
+  <span id="totalAmount"></span>
+  <span id="totalDeduction"></span>
+  <span id="totalAddon"></span>
+  <span id="netAmount"></span>
+  <div id="matchNote"></div>
+  <button type="submit" id="savePurchase">Save</button>
+</form>
+<div id="lookupModal" hidden>
+  <h5 id="lookupTitle"></h5>
+  <input id="lookupFilter">
+  <div id="lookupResults"></div>
+  <button type="button" id="lookupClose">Close</button>
+</div>
+<pre id="result">running</pre>
+<script>
+window.__calls = [];
+window.fetch = function (url, opts) {
+  var params = new URLSearchParams(opts.body);
+  window.__calls.push({
+    action: params.get("action"),
+    master: params.get("master"),
+    q: params.get("q")
+  });
+  var payload = { ok: true, rows: [] };
+  if (params.get("action") === "names") {
+    payload.rows = [{ id: 1, name: "Nike" }];
+  }
+  if (params.get("action") === "itemmaster") {
+    payload.rows = [{
+      id: 9, barcode: "ABC", brand: "B", product: "P", article: "A", color: "C",
+      category: "Cat", size: "S", hsn: "H", tax: "T", mrp: "M",
+      selling_price: "100.00", cost: "50.00"
+    }];
+  }
+  if (params.get("action") === "peek") {
+    payload = { ok: true, id: 9 };
+  }
+  return Promise.resolve({ json: function () { return Promise.resolve(payload); } });
+};
+window.PURCHASE_ENTRY = {
+  lookupUrl: "/lookup.php",
+  supplierForm: "/supplier",
+  addlessForm: "/addless",
+  nameForm: "/name",
+  masters: ["brand", "product", "article", "color", "category", "size", "hsn", "tax", "mrp"],
+  masterLabels: { brand: "Brand", product: "Product", article: "Article", color: "Color", category: "Category", size: "Size", hsn: "HSN", tax: "Tax", mrp: "MRP" },
+  state: {
+    addless: [],
+    items: [
+      { barcode: "B1", brand: "Brand1", product: "P1", article: "A1", color: "C1", category: "Cat1", size: "S1", hsn: "H1", tax: "T1", mrp: "M1", selling_price: "10", cost: "5", qty: "2", item_id: "3" },
+      { barcode: "", brand: "Kept", product: "", article: "", color: "", category: "", size: "", hsn: "", tax: "", mrp: "", selling_price: "", cost: "", qty: "", item_id: "" }
+    ]
+  }
+};
+</script>
+<script src="assets/js/purchase-entry.js"></script>
+<script>
+(function () {
+  var notes = [];
+  function fail(message) { notes.push("FAIL " + message); }
+  function ok(message) { notes.push("OK " + message); }
+  var rows = document.querySelectorAll("#itemTable tbody tr");
+  if (rows.length !== 2) {
+    fail("expected 2 loaded rows, got " + rows.length);
+  } else {
+    var second = rows[1];
+    if (second.querySelector(".js-barcode").value === "B1") ok("empty barcode copied"); else fail("barcode " + second.querySelector(".js-barcode").value);
+    if (second.querySelector(".js-master[data-master='brand']").value === "Kept") ok("existing brand kept"); else fail("brand overwritten");
+    if (second.querySelector(".js-master[data-master='product']").value === "P1") ok("empty product copied"); else fail("product not copied");
+    if (second.querySelector(".js-qty").value === "2") ok("empty qty copied"); else fail("qty " + second.querySelector(".js-qty").value);
+    if (second.querySelector(".js-item-id").value === "") ok("item id left blank"); else fail("item id copied");
+  }
+  var qty = rows[1].querySelector(".js-qty");
+  qty.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  var added = document.querySelectorAll("#itemTable tbody tr");
+  if (added.length !== 3) {
+    fail("enter did not add a line");
+  } else {
+    var third = added[2];
+    if (document.activeElement === third.querySelector(".js-barcode")) ok("focus moved to new barcode"); else fail("focus " + (document.activeElement && document.activeElement.className));
+    if (third.querySelector(".js-barcode").value === "B1" && third.querySelector(".js-master[data-master='brand']").value === "Kept" && third.querySelector(".js-qty").value === "2") {
+      ok("new line repeated previous line");
+    } else {
+      fail("new line values " + third.querySelector(".js-barcode").value + "/" + third.querySelector(".js-master[data-master='brand']").value + "/" + third.querySelector(".js-qty").value);
+    }
+  }
+  var brand = added[0].querySelector(".js-master[data-master='brand']");
+  brand.value = "Ni";
+  brand.focus();
+  brand.dispatchEvent(new KeyboardEvent("keydown", { key: "F2", bubbles: true }));
+  if (document.getElementById("lookupTitle").textContent === "Brand" && !document.getElementById("lookupModal").hidden) ok("brand F2 opened"); else fail("brand lookup " + document.getElementById("lookupTitle").textContent);
+  var nameCall = window.__calls.filter(function (call) { return call.action === "names"; }).pop();
+  if (nameCall && nameCall.master === "brand" && nameCall.q === "Ni") ok("names lookup query"); else fail("names call " + JSON.stringify(nameCall));
+  document.querySelector("#lookupResults .lookup-choice").click();
+  if (brand.value === "Nike") ok("brand selected"); else fail("brand value " + brand.value);
+  if (document.getElementById("lookupModal").hidden) ok("lookup closed"); else fail("lookup stayed open");
+  var barcode = added[0].querySelector(".js-barcode");
+  barcode.value = "AB";
+  barcode.dispatchEvent(new KeyboardEvent("keydown", { key: "F2", bubbles: true }));
+  if (document.getElementById("lookupTitle").textContent === "Item master") ok("barcode F2 opened item master"); else fail("barcode title " + document.getElementById("lookupTitle").textContent);
+  var itemCall = window.__calls.filter(function (call) { return call.action === "itemmaster"; }).pop();
+  if (itemCall && itemCall.q === "AB") ok("item master query"); else fail("item call " + JSON.stringify(itemCall));
+  document.querySelector("#lookupResults .lookup-choice").click();
+  if (barcode.value === "ABC" && added[0].querySelector(".js-item-id").value === "9" && added[0].querySelector(".js-cost").value === "50.00") {
+    ok("item master row filled the line");
+  } else {
+    fail("filled " + barcode.value + "/" + added[0].querySelector(".js-item-id").value);
+  }
+  document.getElementById("result").textContent = notes.join("\n");
+})();
+</script>
+</body>
+</html>

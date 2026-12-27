@@ -93,8 +93,31 @@
     appendCell(tr, input("js-amount text-end", fieldName("items", index, "amount"), data.amount || "", { readOnly: true }));
     appendCell(tr, input("js-item-id", fieldName("items", index, "item_id"), data.item_id || "", { readOnly: true }));
     appendRemove(tr);
+    copyPreviousItem(tr);
     itemBody.appendChild(tr);
     renumber(itemBody);
+  }
+
+  function copyIfEmpty(row, selector, value) {
+    var el = row.querySelector(selector);
+    if (!el || el.value.trim() !== "" || value == null || String(value).trim() === "") {
+      return;
+    }
+    el.value = value;
+  }
+
+  function copyPreviousItem(row) {
+    var previous = itemBody.lastElementChild;
+    if (!previous) {
+      return;
+    }
+    copyIfEmpty(row, ".js-barcode", valueOf(previous, ".js-barcode"));
+    masters.forEach(function (key) {
+      copyIfEmpty(row, ".js-master[data-master='" + key + "']", valueOf(previous, ".js-master[data-master='" + key + "']"));
+    });
+    copyIfEmpty(row, ".js-selling", valueOf(previous, ".js-selling"));
+    copyIfEmpty(row, ".js-cost", valueOf(previous, ".js-cost"));
+    copyIfEmpty(row, ".js-qty", valueOf(previous, ".js-qty"));
   }
 
   function appendCell(tr, el) {
@@ -251,6 +274,9 @@
     if (lookupState.barcode) {
       body.set("barcode", lookupState.barcode);
     }
+    if (lookupState.master) {
+      body.set("master", lookupState.master);
+    }
     post(body).then(function (data) {
       lookupResults.innerHTML = "";
       if (!data || !data.ok) {
@@ -325,9 +351,7 @@
           title: "Items for barcode " + barcode,
           barcode: barcode,
           q: "",
-          label: function (row) {
-            return row.brand + " / " + row.product + " / " + row.article + " / " + row.color + " / " + row.size + " / MRP " + row.mrp + " / Cost " + row.cost + " / ID " + row.id;
-          },
+          label: itemLabel,
           onPick: function (row) {
             fillItem(rowOf(inputEl), row);
           }
@@ -337,6 +361,10 @@
         focusNext(inputEl);
       }
     });
+  }
+
+  function itemLabel(row) {
+    return row.barcode + " / " + row.brand + " / " + row.product + " / " + row.article + " / " + row.color + " / " + row.size + " / MRP " + row.mrp + " / Cost " + row.cost + " / ID " + row.id;
   }
 
   function fillItem(row, data) {
@@ -367,7 +395,14 @@
     var target = event.target;
     if (event.key === "Enter" && target.tagName === "INPUT") {
       event.preventDefault();
-      if (target.classList.contains("js-master")) {
+      if (target.classList.contains("js-qty")) {
+        addItemRow();
+        recalc();
+        var added = itemBody.lastElementChild;
+        if (added) {
+          added.querySelector(".js-barcode").focus();
+        }
+      } else if (target.classList.contains("js-master")) {
         ensureMaster(target);
       } else if (target.classList.contains("js-barcode")) {
         lookupBarcode(target);
@@ -386,6 +421,33 @@
           onPick: function (row) {
             document.getElementById("supplier_name").value = row.name;
             document.getElementById("supplier_id").value = row.id;
+          }
+        });
+      } else if (target.classList.contains("js-barcode")) {
+        var barcodeRow = rowOf(target);
+        openLookup({
+          action: "itemmaster",
+          title: "Item master",
+          q: target.value.trim(),
+          label: itemLabel,
+          onPick: function (row) {
+            fillItem(barcodeRow, row);
+          }
+        });
+      } else if (target.classList.contains("js-master")) {
+        var masterKey = target.getAttribute("data-master");
+        var masterInput = target;
+        var labels = cfg.masterLabels || {};
+        openLookup({
+          action: "names",
+          title: labels[masterKey] || masterKey,
+          master: masterKey,
+          q: target.value.trim(),
+          label: function (row) { return row.name; },
+          onPick: function (row) {
+            masterInput.value = row.name;
+            rowOf(masterInput).querySelector(".js-item-id").value = "";
+            masterInput.focus();
           }
         });
       } else if (target.classList.contains("js-description") || target.classList.contains("js-add") || target.classList.contains("js-less")) {
