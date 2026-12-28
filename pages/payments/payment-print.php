@@ -30,12 +30,7 @@ include(DIR_URL . "includes/sidebar.php");
       <div class="card">
         <div class="card-body">
           <div class="text-center mb-3">
-            <h3 class="mb-0"><?php echo payment_h($company ? $company["company_name"] : "Bismi Shoes"); ?></h3>
-            <?php if ($company) { ?>
-              <div><?php echo payment_h(trim($company["address1"] . ", " . $company["address2"] . ", " . $company["address3"], " ,")); ?></div>
-              <div><?php echo payment_h($company["city"] . ", " . $company["state"] . " - " . $company["pincode"]); ?></div>
-              <div>GST: <?php echo payment_h($company["gst"]); ?> | <?php echo payment_h($company["contact"]); ?></div>
-            <?php } ?>
+            <?php include(DIR_URL . "includes/print_company_header.php"); ?>
             <h5 class="mt-3">Payment Voucher</h5>
           </div>
           <div class="row mb-3">

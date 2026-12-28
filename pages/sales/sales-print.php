@@ -57,15 +57,10 @@ include(DIR_URL . "includes/sidebar.php");
       </div>
       <article class="sales-slip">
         <header class="text-center">
-          <h1><?php echo sales_h($company ? $company["company_name"] : "BISMI SHOES"); ?></h1>
-          <?php if ($company) { ?>
-            <p><?php echo sales_h(trim($company["address1"] . ", " . $company["address2"] . ", " . $company["address3"], " ,")); ?></p>
-            <p><?php echo sales_h(trim($company["city"] . ", " . $company["state"] . " - " . $company["pincode"], " ,-")); ?></p>
-            <p>GSTIN: <?php echo sales_h($company["gst"]); ?></p>
-            <?php if (trim((string) $company["contact"]) !== "") { ?>
-              <p><?php echo sales_h($company["contact"]); ?></p>
-            <?php } ?>
-          <?php } ?>
+          <?php
+            $printCompanyVariant = "slip";
+            include(DIR_URL . "includes/print_company_header.php");
+          ?>
         </header>
         <hr>
         <p><span>Bill No</span><strong><?php echo sales_h($bill["bill_no"]); ?></strong></p>
@@ -188,7 +183,9 @@ include(DIR_URL . "includes/sidebar.php");
     font-size: 12px;
     line-height: 1.35;
   }
-  .sales-slip h1 { font-size: 16px; margin: 0 0 4px; }
+  .sales-slip h1 { font-size: 16px; margin: 0 0 2px; }
+  .sales-slip .company-print-name { font-size: 16px; }
+  .sales-slip .company-short-name { font-size: 12px; font-weight: 600; display: block; text-align: center; margin: 0 0 4px; }
   .sales-slip h2 { font-size: 12px; margin: 6px 0; text-align: center; }
   .sales-slip p { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
   .sales-slip header p { display: block; text-align: center; margin: 0; }
