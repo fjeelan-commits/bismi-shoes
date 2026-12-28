@@ -211,41 +211,63 @@ function payment_books($con, $excludePaymentId, $excludeReceiptId) {
     );
 }
 
-function payment_supplier_balance($con, $supplierId) {
+function payment_supplier_balance($con, $supplierId, $excludePaymentId = 0) {
     if ($supplierId <= 0) {
         return "0.00";
     }
     $opening = payment_scalar($con, "SELECT COALESCE(opening_balance, 0) FROM supplier_master WHERE supp_id = ?", "i", array($supplierId));
     $purchases = payment_scalar($con, "SELECT COALESCE(SUM(net_amount), 0) FROM purchase_header WHERE supplier_id = ?", "i", array($supplierId));
-    $paid = payment_scalar($con, "SELECT COALESCE(SUM(amount), 0) FROM payment_voucher WHERE party_type = 'supplier' AND supplier_id = ?", "i", array($supplierId));
+    if ($excludePaymentId > 0) {
+        $paid = payment_scalar($con, "SELECT COALESCE(SUM(amount), 0) FROM payment_voucher WHERE party_type = 'supplier' AND supplier_id = ? AND id <> ?", "ii", array($supplierId, $excludePaymentId));
+    } else {
+        $paid = payment_scalar($con, "SELECT COALESCE(SUM(amount), 0) FROM payment_voucher WHERE party_type = 'supplier' AND supplier_id = ?", "i", array($supplierId));
+    }
     return number_format(round($opening + $purchases - $paid, 2), 2, ".", "");
 }
 
-function payment_expense_balance($con, $expenseId, $onDate = "") {
+function payment_expense_balance($con, $expenseId, $onDate = "", $excludePaymentId = 0) {
     if ($expenseId <= 0) {
         return "0.00";
     }
     $bounds = payment_fy_bounds($onDate);
-    $total = payment_scalar(
-        $con,
-        "SELECT COALESCE(SUM(amount), 0) FROM payment_voucher WHERE party_type = 'expense' AND expense_id = ? AND pay_date >= ? AND pay_date <= ?",
-        "iss",
-        array($expenseId, $bounds[0], $bounds[1])
-    );
+    if ($excludePaymentId > 0) {
+        $total = payment_scalar(
+            $con,
+            "SELECT COALESCE(SUM(amount), 0) FROM payment_voucher WHERE party_type = 'expense' AND expense_id = ? AND pay_date >= ? AND pay_date <= ? AND id <> ?",
+            "issi",
+            array($expenseId, $bounds[0], $bounds[1], $excludePaymentId)
+        );
+    } else {
+        $total = payment_scalar(
+            $con,
+            "SELECT COALESCE(SUM(amount), 0) FROM payment_voucher WHERE party_type = 'expense' AND expense_id = ? AND pay_date >= ? AND pay_date <= ?",
+            "iss",
+            array($expenseId, $bounds[0], $bounds[1])
+        );
+    }
     return number_format(round($total, 2), 2, ".", "");
 }
 
-function payment_receipt_balance($con, $ledgerId, $onDate = "") {
+function payment_receipt_balance($con, $ledgerId, $onDate = "", $excludeReceiptId = 0) {
     if ($ledgerId <= 0) {
         return "0.00";
     }
     $bounds = payment_fy_bounds($onDate);
-    $total = payment_scalar(
-        $con,
-        "SELECT COALESCE(SUM(amount), 0) FROM receipt_voucher WHERE receipt_ledger_id = ? AND receipt_date >= ? AND receipt_date <= ?",
-        "iss",
-        array($ledgerId, $bounds[0], $bounds[1])
-    );
+    if ($excludeReceiptId > 0) {
+        $total = payment_scalar(
+            $con,
+            "SELECT COALESCE(SUM(amount), 0) FROM receipt_voucher WHERE receipt_ledger_id = ? AND receipt_date >= ? AND receipt_date <= ? AND id <> ?",
+            "issi",
+            array($ledgerId, $bounds[0], $bounds[1], $excludeReceiptId)
+        );
+    } else {
+        $total = payment_scalar(
+            $con,
+            "SELECT COALESCE(SUM(amount), 0) FROM receipt_voucher WHERE receipt_ledger_id = ? AND receipt_date >= ? AND receipt_date <= ?",
+            "iss",
+            array($ledgerId, $bounds[0], $bounds[1])
+        );
+    }
     return number_format(round($total, 2), 2, ".", "");
 }
 
@@ -365,7 +387,7 @@ function payment_save($con, $input, $id) {
             return array("ok" => false, "error" => "Payment was not found");
         }
         $stmt = $con->prepare("UPDATE payment_voucher SET pay_date = ?, party_type = ?, supplier_id = NULLIF(?, 0), expense_id = NULLIF(?, 0), amount = ?, pay_through = ?, particulars = ? WHERE id = ?");
-        $stmt->bind_param("sssiisssi", $payDate, $partyType, $supplierBind, $expenseBind, $amount, $through, $particulars, $id);
+        $stmt->bind_param("ssiisssi", $payDate, $partyType, $supplierBind, $expenseBind, $amount, $through, $particulars, $id);
         if (!$stmt->execute()) {
             $con->rollback();
             return array("ok" => false, "error" => "Could not save the payment");

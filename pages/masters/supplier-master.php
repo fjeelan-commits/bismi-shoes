@@ -3,15 +3,14 @@ ob_start();
 include("../../config/config.php");
 include(DIR_URL."database/dbConnection.php");
 include(DIR_URL."includes/notification.php");
+include(DIR_URL."includes/payment_lib.php");
 if (!isset($_SESSION['user_name'])) {
     header("Location: ".BASE_URL);
     exit;
 }
-include(DIR_URL."includes/header.php");
-include(DIR_URL."includes/navbar.php");
-include(DIR_URL."includes/sidebar.php");
 
-
+$schemaError = payment_ensure_schema($con);
+$popup = (isset($_REQUEST["popup"]) && $_REQUEST["popup"] === "1");
 
 $fields = [
     "supplier_name",
@@ -26,14 +25,26 @@ $fields = [
     "gst",
     "bank_name",
     "bank_account",
-    "bank_ifsc"
+    "bank_ifsc",
+    "opening_balance"
 ];
 
 $form = array_fill_keys($fields, "");
+$form["opening_balance"] = "0.00";
 $editId = 0;
 $nameError = "";
 if ($nameError === "" && isset($_SESSION['nameError']) && $_SESSION['nameError'] !== "") {
     $nameError = $_SESSION['nameError'];
+}
+
+function supplier_redirect($popup, $extra) {
+    $params = $extra;
+    if ($popup) {
+        $params["popup"] = "1";
+    }
+    $query = http_build_query($params);
+    header("Location: ".BASE_URL."pages/masters/supplier-master.php".($query !== "" ? "?".$query : ""));
+    exit;
 }
 
 if (isset($_GET['delete'])) {
@@ -42,13 +53,12 @@ if (isset($_GET['delete'])) {
         $stmt = $con->prepare("DELETE FROM supplier_master WHERE supp_id = ?");
         $stmt->bind_param("i", $deleteId);
         if (!$stmt->execute()) {
-            $_SESSION['nameError'] = $con->errno === 1451 ? "Supplier is used on a purchase and cannot be deleted" : "Could not delete supplier";
+            $_SESSION['nameError'] = $con->errno === 1451 ? "Supplier is used on a purchase or payment and cannot be deleted" : "Could not delete supplier";
         } else {
             $_SESSION['success_notification'] = "Supplier deleted";
         }
     }
-    header("Location: ".BASE_URL."pages/masters/supplier-master.php");
-    exit;
+    supplier_redirect($popup, array());
 }
 
 if (isset($_POST['save'])) {
@@ -56,24 +66,34 @@ if (isset($_POST['save'])) {
         $form[$field] = isset($_POST[$field]) ? trim($_POST[$field]) : "";
     }
     $editId = isset($_POST['supp_id']) ? (int) $_POST['supp_id'] : 0;
-
-    if ($form['supplier_name'] === "") {
-        $_SESSION['nameError'] = "Supplier name is required";
+    $opening = purchase_money($form["opening_balance"] === "" ? "0" : $form["opening_balance"]);
+    if ($opening === null) {
+        $_SESSION['nameError'] = "Opening balance must be a number";
+        $nameError = $_SESSION['nameError'];
+        $form["opening_balance"] = "0.00";
     } else {
+        $form["opening_balance"] = $opening;
+    }
+
+    if ($nameError === "" && $form['supplier_name'] === "") {
+        $_SESSION['nameError'] = "Supplier name is required";
+        $nameError = $_SESSION['nameError'];
+    } elseif ($nameError === "") {
         $stmt = $con->prepare("SELECT supp_id FROM supplier_master WHERE supplier_name = ? AND supp_id <> ? LIMIT 1");
         $stmt->bind_param("si", $form['supplier_name'], $editId);
         $stmt->execute();
         $existing = $stmt->get_result();
         if ($existing->num_rows > 0) {
             $_SESSION['nameError'] = "Supplier already exists";
+            $nameError = $_SESSION['nameError'];
         }
     }
 
     if ($nameError === "") {
         if ($editId > 0) {
-            $stmt = $con->prepare("UPDATE supplier_master SET supplier_name = ?, address1 = ?, address2 = ?, address3 = ?, city = ?, state = ?, pincode = ?, contact = ?, email = ?, gst = ?, bank_name = ?, bank_account = ?, bank_ifsc = ? WHERE supp_id = ?");
+            $stmt = $con->prepare("UPDATE supplier_master SET supplier_name = ?, address1 = ?, address2 = ?, address3 = ?, city = ?, state = ?, pincode = ?, contact = ?, email = ?, gst = ?, bank_name = ?, bank_account = ?, bank_ifsc = ?, opening_balance = ? WHERE supp_id = ?");
             $stmt->bind_param(
-                "sssssssssssssi",
+                "ssssssssssssssi",
                 $form['supplier_name'],
                 $form['address1'],
                 $form['address2'],
@@ -87,19 +107,19 @@ if (isset($_POST['save'])) {
                 $form['bank_name'],
                 $form['bank_account'],
                 $form['bank_ifsc'],
+                $form['opening_balance'],
                 $editId
             );
             if (!$stmt->execute()) {
                 $nameError = $con->errno === 1062 ? "Supplier Already Exists" : "Could Not Save supplier";
             } else {
                 $_SESSION['success_notification'] = "Supplier Updated";
-                header("Location: ".BASE_URL."pages/masters/supplier-master.php");
-                exit();
+                supplier_redirect($popup, array("saved" => "1"));
             }
         } else {
-            $stmt = $con->prepare("INSERT INTO supplier_master (supplier_name, address1, address2, address3, city, state, pincode, contact, email, gst, bank_name, bank_account, bank_ifsc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt = $con->prepare("INSERT INTO supplier_master (supplier_name, address1, address2, address3, city, state, pincode, contact, email, gst, bank_name, bank_account, bank_ifsc, opening_balance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $stmt->bind_param(
-                "sssssssssssss",
+                "ssssssssssssss",
                 $form['supplier_name'],
                 $form['address1'],
                 $form['address2'],
@@ -112,14 +132,14 @@ if (isset($_POST['save'])) {
                 $form['gst'],
                 $form['bank_name'],
                 $form['bank_account'],
-                $form['bank_ifsc']
+                $form['bank_ifsc'],
+                $form['opening_balance']
             );
             if (!$stmt->execute()) {
                 $nameError = $con->errno === 1062 ? "Supplier Already Exists" : "Could Not Save supplier";
             } else {
                 $_SESSION['success_notification'] = "Supplier Saved";
-                header("Location: ".BASE_URL."pages/masters/supplier-master.php");
-                exit();
+                supplier_redirect($popup, array("saved" => "1"));
             }
         }
     }
@@ -134,6 +154,9 @@ if (isset($_POST['save'])) {
             foreach ($fields as $field) {
                 $form[$field] = $row[$field] ?? "";
             }
+            if ($form["opening_balance"] === "") {
+                $form["opening_balance"] = "0.00";
+            }
         } else {
             $editId = 0;
         }
@@ -141,23 +164,32 @@ if (isset($_POST['save'])) {
 }
 
 $list = $con->query("SELECT * FROM supplier_master ORDER BY supplier_name");
-
+$savedFlag = isset($_GET["saved"]) ? "1" : "0";
+$action = "supplier-master.php" . ($popup ? "?popup=1" : "");
 
 function supplier_value($value) {
     return htmlspecialchars($value ?? "", ENT_QUOTES, "UTF-8");
 }
+
+include(DIR_URL."includes/header.php");
+if (!$popup) {
+    include(DIR_URL."includes/navbar.php");
+    include(DIR_URL."includes/sidebar.php");
+}
 ?>
 
-<main id="main" class="main">
+<main id="main" class="main" <?php echo $popup ? "style=\"margin-left:0;padding-top:20px;\"" : ""; ?>>
 
   <div class="pagetitle">
     <h1>Supplier Master</h1>
+    <?php if (!$popup) { ?>
     <nav>
       <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="dashboard.php">Home</a></li>
+        <li class="breadcrumb-item"><a href="<?php echo BASE_URL; ?>dashboard.php">Home</a></li>
         <li class="breadcrumb-item active">Supplier Master</li>
       </ol>
     </nav>
+    <?php } ?>
   </div>
 
   <section class="section">
@@ -165,11 +197,14 @@ function supplier_value($value) {
       <div class="col-lg-12">
 
       <?php displayNotifications(); ?>
-        
+
+        <?php if ($schemaError !== "") { ?>
+          <div class="alert alert-danger bg-danger text-light border-0" role="alert"><?php echo supplier_value($schemaError); ?></div>
+        <?php } ?>
 
         <?php if ($nameError !== "") { ?>
           <div class="alert alert-danger bg-danger text-light border-0 alert-dismissible fade show" role="alert">
-            <?php echo supplier_value($_SESSION['nameError']); ?>
+            <?php echo supplier_value($nameError); ?>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
           </div>
         <?php unset($_SESSION['nameError']); } ?>
@@ -178,7 +213,8 @@ function supplier_value($value) {
           <div class="card-body">
             <h5 class="card-title"><?php echo $editId > 0 ? "Edit Supplier" : "Add Supplier"; ?></h5>
 
-            <form class="row g-3" method="post" action="supplier-master.php" id="supplierForm" novalidate>
+            <form class="row g-3" method="post" action="<?php echo supplier_value($action); ?>" id="supplierForm" novalidate>
+              <?php if ($popup) { ?><input type="hidden" name="popup" value="1"><?php } ?>
               <input type="hidden" name="supp_id" id="supp_id" value="<?php echo (int) $editId; ?>">
 
               <div class="col-md-6">
@@ -231,19 +267,23 @@ function supplier_value($value) {
                 <input type="text" name="bank_name" id="bank_name" class="form-control" maxlength="50" value="<?php echo supplier_value($form['bank_name']); ?>">
               </div>
 
-              <div class="col-md-6">
+              <div class="col-md-4">
                 <label for="bank_account" class="form-label">Bank Account Number</label>
                 <input type="text" name="bank_account" id="bank_account" class="form-control" maxlength="20" value="<?php echo supplier_value($form['bank_account']); ?>">
               </div>
-              <div class="col-md-6">
+              <div class="col-md-4">
                 <label for="bank_ifsc" class="form-label">IFSC</label>
                 <input type="text" name="bank_ifsc" id="bank_ifsc" class="form-control" maxlength="15" value="<?php echo supplier_value($form['bank_ifsc']); ?>">
+              </div>
+              <div class="col-md-4">
+                <label for="opening_balance" class="form-label">Opening Balance</label>
+                <input type="number" name="opening_balance" id="opening_balance" class="form-control" step="0.01" value="<?php echo supplier_value($form['opening_balance']); ?>">
               </div>
 
               <div class="col-12">
                 <button type="submit" name="save" id="saveSupplier" class="btn btn-primary" <?php echo trim($form['supplier_name']) === '' ? 'disabled' : ''; ?>>Save</button>
                 <?php if ($editId > 0) { ?>
-                  <a href="supplier-master.php" class="btn btn-secondary">Cancel</a>
+                  <a href="supplier-master.php<?php echo $popup ? "?popup=1" : ""; ?>" class="btn btn-secondary">Cancel</a>
                 <?php } ?>
               </div>
             </form>
@@ -263,6 +303,7 @@ function supplier_value($value) {
                     <th>City</th>
                     <th>Contact</th> 
                     <th>GST</th>
+                    <th class="text-end">Opening Balance</th>
                     <th>Created</th>
                     <th>Action</th>
                   </tr>
@@ -276,16 +317,17 @@ function supplier_value($value) {
                         <td><?php echo supplier_value($row['city']); ?></td>
                         <td><?php echo supplier_value($row['contact']); ?></td>
                         <td><?php echo supplier_value($row['gst']); ?></td>
+                        <td class="text-end"><?php echo supplier_value(isset($row['opening_balance']) ? $row['opening_balance'] : "0.00"); ?></td>
                         <td><?php echo supplier_value($row['crt_date']); ?></td>
                         <td>
-                          <a class="btn btn-sm btn-primary" href="supplier-master.php?edit=<?php echo (int) $row['supp_id']; ?>">Edit</a>
-                          <a class="btn btn-sm btn-danger" href="supplier-master.php?delete=<?php echo (int) $row['supp_id']; ?>" onclick="return confirm('Delete this supplier?');">Delete</a>
+                          <a class="btn btn-sm btn-primary" href="supplier-master.php?edit=<?php echo (int) $row['supp_id']; ?><?php echo $popup ? "&popup=1" : ""; ?>">Edit</a>
+                          <a class="btn btn-sm btn-danger" href="supplier-master.php?delete=<?php echo (int) $row['supp_id']; ?><?php echo $popup ? "&popup=1" : ""; ?>" onclick="return confirm('Delete this supplier?');">Delete</a>
                         </td>
                       </tr>
                     <?php } ?>
                   <?php } else { ?>
                     <tr>
-                      <td colspan="7" class="text-center">No suppliers yet</td>
+                      <td colspan="8" class="text-center">No suppliers yet</td>
                     </tr>
                   <?php } ?>
                   
@@ -337,7 +379,7 @@ function supplier_value($value) {
     body.set("supplier_name", name);
     body.set("supp_id", suppId.value || "0");
 
-    fetch("pages/check-supplier-name.php", {
+    fetch("<?php echo BASE_URL; ?>pages/check-supplier-name.php", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: body.toString()
@@ -380,6 +422,14 @@ function supplier_value($value) {
   }
 })();
 </script>
+
+<?php if ($popup) { ?>
+<script>
+if (<?php echo $savedFlag; ?> === 1 && window.opener) {
+  window.opener.postMessage({ type: "master-saved", master: "supplier" }, window.location.origin);
+}
+</script>
+<?php } ?>
 
 <?php include(DIR_URL."includes/footer.php");
 ob_flush();

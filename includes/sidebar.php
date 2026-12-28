@@ -2,10 +2,12 @@
   <?php
     $currentPage = basename($_SERVER['PHP_SELF']);
     $masterType = isset($_GET['type']) ? $_GET['type'] : '';
-    $masterPages = array('supplier-master.php', 'customer-master.php', 'salesman-master.php', 'name-master.php', 'addless-master.php', 'item-master.php');
+    $masterPages = array('supplier-master.php', 'customer-master.php', 'salesman-master.php', 'name-master.php', 'addless-master.php', 'item-master.php', 'expense-master.php', 'receipt-master.php');
     $mastersOpen = in_array($currentPage, $masterPages, true);
     $purchaseOpen = in_array($currentPage, array('purchase-entry.php', 'purchase-list.php', 'purchase-print.php'), true);
     $salesOpen = in_array($currentPage, array('sales-entry.php', 'sales-list.php', 'sales-print.php', 'day-wise-reports.php'), true);
+    $paymentOpen = in_array($currentPage, array('payment-entry.php', 'payment-list.php', 'payment-print.php', 'payment-ledger.php'), true);
+    $receiptOpen = in_array($currentPage, array('receipt-entry.php', 'receipt-list.php', 'receipt-print.php'), true);
     $reportsOpen = in_array($currentPage, array('gstr1-reports.php', 'gst3b-reports.php', 'attribute-wise-reports.php'), true);
     $gstPages = array('gstr1-reports.php', 'gst3b-reports.php');
     $gstOpen = in_array($currentPage, $gstPages, true);
@@ -72,6 +74,16 @@
               <i class="bi bi-circle"></i><span>Item Master</span>
             </a>
           </li>
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/masters/expense-master.php" class="<?php echo $currentPage === 'expense-master.php' ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>Expense</span>
+            </a>
+          </li>
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/masters/receipt-master.php" class="<?php echo $currentPage === 'receipt-master.php' ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>Receipt</span>
+            </a>
+          </li>
         </ul>
       </li><!-- End Components Nav -->
 
@@ -93,6 +105,47 @@
           <li>
             <a href="<?php echo BASE_URL; ?>pages/purchase/purchase-list.php" class="<?php echo ($currentPage === 'purchase-list.php' || $currentPage === 'purchase-print.php') ? 'active' : ''; ?>">
               <i class="bi bi-circle"></i><span>Reports</span>
+            </a>
+          </li>
+        </ul>
+      </li>
+
+      <li class="nav-item">
+        <a class="nav-link <?php echo $paymentOpen ? '' : 'collapsed'; ?>" data-bs-target="#payment-nav" data-bs-toggle="collapse" href="#">
+          <i class="bi bi-cash-stack"></i><span>Payments</span><i class="bi bi-chevron-down ms-auto"></i>
+        </a>
+        <ul id="payment-nav" class="nav-content collapse <?php echo $paymentOpen ? 'show' : ''; ?>" data-bs-parent="#sidebar-nav">
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/payments/payment-entry.php" class="<?php echo $currentPage === 'payment-entry.php' ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>Entry</span>
+            </a>
+          </li>
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/payments/payment-list.php" class="<?php echo ($currentPage === 'payment-list.php' || $currentPage === 'payment-print.php') ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>List</span>
+            </a>
+          </li>
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/payments/payment-ledger.php" class="<?php echo $currentPage === 'payment-ledger.php' ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>Ledger</span>
+            </a>
+          </li>
+        </ul>
+      </li>
+
+      <li class="nav-item">
+        <a class="nav-link <?php echo $receiptOpen ? '' : 'collapsed'; ?>" data-bs-target="#receipt-nav" data-bs-toggle="collapse" href="#">
+          <i class="bi bi-receipt"></i><span>Receipts</span><i class="bi bi-chevron-down ms-auto"></i>
+        </a>
+        <ul id="receipt-nav" class="nav-content collapse <?php echo $receiptOpen ? 'show' : ''; ?>" data-bs-parent="#sidebar-nav">
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/receipts/receipt-entry.php" class="<?php echo $currentPage === 'receipt-entry.php' ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>Entry</span>
+            </a>
+          </li>
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/receipts/receipt-list.php" class="<?php echo ($currentPage === 'receipt-list.php' || $currentPage === 'receipt-print.php') ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>List</span>
             </a>
           </li>
         </ul>
