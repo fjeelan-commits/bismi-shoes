@@ -45,6 +45,12 @@ if ($cash && ($cashRow = $cash->fetch_assoc())) {
     $state["customer_state"] = $cashRow["state"];
 }
 
+$salesman = $con->query("SELECT id, salesman_name FROM salesman_master ORDER BY id ASC LIMIT 1");
+if ($salesman && ($salesmanRow = $salesman->fetch_assoc())) {
+    $state["salesman_id"] = (int) $salesmanRow["id"];
+    $state["salesman_name"] = $salesmanRow["salesman_name"];
+}
+
 function sales_posted_lines($con, $rows) {
     $lines = array();
     if (!is_array($rows)) {
