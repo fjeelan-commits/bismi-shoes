@@ -240,6 +240,172 @@ function purchase_old_qty_map($con, $purchaseId) {
     return $map;
 }
 
+// Rolls back and reports the other item that already has this barcode, attributes and cost.
+function purchase_item_conflict($con, $itemId, $barcode, $ids, $cost) {
+    $con->rollback();
+    $otherId = purchase_find_item_id($con, $barcode, $ids, $cost);
+    if ($otherId <= 0 || $otherId === $itemId) {
+        return array("ok" => false, "error" => "Another item already has the same barcode, attributes and cost");
+    }
+    return array("ok" => false, "error" => "Item ID " . $otherId . " already has the same barcode, attributes and cost");
+}
+
+// Updates one item_master row in place, so its ID and stock stay the same.
+function purchase_update_item($con, $itemId, $post) {
+    $itemId = (int) $itemId;
+    if ($itemId <= 0) {
+        return array("ok" => false, "error" => "Item was not found");
+    }
+
+    $textFields = array("barcode" => "Barcode");
+    foreach (name_master_map() as $key => $config) {
+        $textFields[$key] = $config["label"];
+    }
+    $values = array();
+    foreach ($textFields as $key => $label) {
+        $values[$key] = isset($post[$key]) && is_scalar($post[$key]) ? trim((string) $post[$key]) : "";
+        if ($values[$key] === "") {
+            return array("ok" => false, "error" => $label . " is required");
+        }
+        if (strlen($values[$key]) > 50) {
+            return array("ok" => false, "error" => $label . " must be 50 characters or less");
+        }
+    }
+
+    $amounts = array();
+    foreach (array("cost" => "Cost", "selling_price" => "Selling price") as $key => $label) {
+        $raw = isset($post[$key]) && is_scalar($post[$key]) ? trim((string) $post[$key]) : "";
+        if ($raw === "") {
+            return array("ok" => false, "error" => $label . " is required");
+        }
+        $amount = purchase_money($raw);
+        if ($amount === null || (float) str_replace(",", "", $raw) < 0) {
+            return array("ok" => false, "error" => $label . " must be a valid amount of zero or more");
+        }
+        if ((float) $amount > 9999999999.99) {
+            return array("ok" => false, "error" => $label . " is too large");
+        }
+        $amounts[$key] = $amount;
+    }
+
+    $barcode = $values["barcode"];
+    $cost = $amounts["cost"];
+    $selling = $amounts["selling_price"];
+    $ids = array();
+    $updating = false;
+
+    $con->begin_transaction();
+    try {
+        $exists = $con->prepare("SELECT id, picture FROM item_master WHERE id = ? FOR UPDATE");
+        $exists->bind_param("i", $itemId);
+        $exists->execute();
+        $current = $exists->get_result()->fetch_assoc();
+        if (!$current) {
+            return purchase_fail($con, "Item was not found");
+        }
+        $currentPicture = $current["picture"] !== null ? $current["picture"] : "";
+        $picture = isset($post["picture"]) && is_string($post["picture"]) ? trim($post["picture"]) : $currentPicture;
+        if ($picture !== "" && $picture !== $currentPicture && !item_picture_exists($picture)) {
+            return purchase_fail($con, "The picture is missing. Upload it again or remove it");
+        }
+
+        foreach (array_keys(name_master_map()) as $key) {
+            $made = purchase_ensure_name($con, $key, $values[$key]);
+            if (!$made["ok"]) {
+                return purchase_fail($con, $made["error"]);
+            }
+            $ids[$key] = $made["id"];
+        }
+
+        $otherId = purchase_find_item_id($con, $barcode, $ids, $cost);
+        if ($otherId > 0 && $otherId !== $itemId) {
+            return purchase_fail($con, "Item ID " . $otherId . " already has the same barcode, attributes and cost");
+        }
+
+        $updating = true;
+        $update = $con->prepare("UPDATE item_master SET barcode = ?, brand_id = ?, product_id = ?, article_id = ?, color_id = ?, category_id = ?, size_id = ?, hsn_id = ?, tax_id = ?, mrp_id = ?, cost = ?, selling_price = ?, picture = NULLIF(?, '') WHERE id = ?");
+        $update->bind_param(
+            "siiiiiiiiisssi",
+            $barcode,
+            $ids["brand"],
+            $ids["product"],
+            $ids["article"],
+            $ids["color"],
+            $ids["category"],
+            $ids["size"],
+            $ids["hsn"],
+            $ids["tax"],
+            $ids["mrp"],
+            $cost,
+            $selling,
+            $picture,
+            $itemId
+        );
+        if (!$update->execute()) {
+            if ($con->errno === 1062) {
+                return purchase_item_conflict($con, $itemId, $barcode, $ids, $cost);
+            }
+            return purchase_fail($con, "Could not save the item");
+        }
+        $updating = false;
+        if (!$con->commit()) {
+            return purchase_fail($con, "Could not save the item");
+        }
+    } catch (mysqli_sql_exception $e) {
+        if ($updating && (int) $e->getCode() === 1062) {
+            return purchase_item_conflict($con, $itemId, $barcode, $ids, $cost);
+        }
+        error_log($e->getMessage());
+        return purchase_fail($con, "Could not save the item");
+    }
+    return array("ok" => true, "id" => $itemId);
+}
+
+// Saved lines of a purchase bill, joined with the current identity of their item.
+function purchase_saved_lines($con, $purchaseId, $lineId = 0) {
+    $lines = array();
+    $purchaseId = (int) $purchaseId;
+    $lineId = (int) $lineId;
+    if ($purchaseId <= 0) {
+        return $lines;
+    }
+    $sql = "SELECT pi.id, pi.item_id, pi.selling_price, pi.cost, im.barcode,
+            im.brand_id, im.product_id, im.article_id, im.color_id, im.category_id, im.size_id, im.hsn_id, im.tax_id, im.mrp_id
+        FROM purchase_items pi
+        JOIN item_master im ON im.id = pi.item_id
+        WHERE pi.purchase_id = ?";
+    if ($lineId > 0) {
+        $stmt = $con->prepare($sql . " AND pi.id = ?");
+        $stmt->bind_param("ii", $purchaseId, $lineId);
+    } else {
+        $stmt = $con->prepare($sql);
+        $stmt->bind_param("i", $purchaseId);
+    }
+    $stmt->execute();
+    $result = $stmt->get_result();
+    while ($row = $result->fetch_assoc()) {
+        $lines[(int) $row["id"]] = $row;
+    }
+    return $lines;
+}
+
+// Returns the original item ID when a saved line keeps its barcode, attributes and cost.
+// The item's own cost may have been edited in Item Master since the bill was saved.
+function purchase_kept_item_id($saved, $barcode, $ids, $cost) {
+    if (!$saved || purchase_money($saved["cost"]) !== $cost) {
+        return 0;
+    }
+    if (strcasecmp(trim($saved["barcode"]), $barcode) !== 0) {
+        return 0;
+    }
+    foreach ($ids as $key => $id) {
+        if ((int) $saved[$key . "_id"] !== (int) $id) {
+            return 0;
+        }
+    }
+    return (int) $saved["item_id"];
+}
+
 function purchase_save($con, $post) {
     $purchaseId = isset($post["purchase_id"]) ? (int) $post["purchase_id"] : 0;
     $supplierId = isset($post["supplier_id"]) ? (int) $post["supplier_id"] : 0;
@@ -278,6 +444,7 @@ function purchase_save($con, $post) {
 
     $con->begin_transaction();
 
+    $savedLines = purchase_saved_lines($con, $purchaseId);
     $attributeKeys = array("brand", "product", "article", "color", "category", "size", "hsn", "tax", "mrp");
     $resolvedItems = array();
     $rawItems = isset($post["items"]) && is_array($post["items"]) ? $post["items"] : array();
@@ -314,7 +481,25 @@ function purchase_save($con, $post) {
             return purchase_fail($con, "Quantity is required");
         }
         $amount = purchase_money((float) $cost * (float) $qty);
-        $itemId = purchase_ensure_item($con, $barcode, $ids, $selling, $cost);
+        $savedLineId = isset($line["saved_line_id"]) ? (int) $line["saved_line_id"] : 0;
+        $saved = isset($savedLines[$savedLineId]) ? $savedLines[$savedLineId] : null;
+        unset($savedLines[$savedLineId]);
+        // An unchanged line price must not undo a selling price edited in Item Master.
+        $keepSelling = $saved && purchase_money($saved["selling_price"]) === $selling;
+        $itemId = purchase_kept_item_id($saved, $barcode, $ids, $cost);
+        if ($itemId > 0) {
+            if (!$keepSelling) {
+                $update = $con->prepare("UPDATE item_master SET selling_price = ? WHERE id = ?");
+                $update->bind_param("si", $selling, $itemId);
+                if (!$update->execute()) {
+                    return purchase_fail($con, "Could not save the item");
+                }
+            }
+        } elseif ($keepSelling && purchase_find_item_id($con, $barcode, $ids, $cost) === (int) $saved["item_id"]) {
+            $itemId = (int) $saved["item_id"];
+        } else {
+            $itemId = purchase_ensure_item($con, $barcode, $ids, $selling, $cost);
+        }
         if ($itemId <= 0) {
             return purchase_fail($con, "Could not save the item");
         }
@@ -550,7 +735,7 @@ function purchase_fetch($con, $purchaseId) {
         return null;
     }
     $itemsStmt = $con->prepare(
-        "SELECT pi.sno, pi.item_id, pi.selling_price, pi.cost, pi.qty, pi.amount, im.barcode, im.picture,
+        "SELECT pi.id AS saved_line_id, pi.sno, pi.item_id, pi.selling_price, pi.cost, pi.qty, pi.amount, im.barcode, im.picture,
             b.name AS brand, p.name AS product, a.name AS article, c.name AS color,
             cat.name AS category, s.name AS size, h.name AS hsn, t.name AS tax, m.name AS mrp
         FROM purchase_items pi

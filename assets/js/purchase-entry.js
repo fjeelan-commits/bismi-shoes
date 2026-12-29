@@ -169,6 +169,8 @@
     appendCell(tr, input("js-qty text-end", fieldName("items", index, "qty"), data.qty || "", { type: "number", step: "1" }));
     appendCell(tr, input("js-amount text-end", fieldName("items", index, "amount"), data.amount || "", { readOnly: true }));
     appendCell(tr, input("js-item-id", fieldName("items", index, "item_id"), data.item_id || "", { readOnly: true }));
+    // Remembers which saved line this row came from, so an unchanged line keeps its item.
+    tr.lastElementChild.appendChild(hiddenInput("js-saved-line-id", fieldName("items", index, "saved_line_id"), data.saved_line_id || ""));
     appendRemove(tr);
     if (noCopy !== true) {
       copyPreviousItem(tr);
@@ -315,6 +317,11 @@
     body.set("action", "peek");
     body.set("barcode", valueOf(row, ".js-barcode"));
     body.set("cost", valueOf(row, ".js-cost"));
+    var savedLineId = valueOf(row, ".js-saved-line-id");
+    if (savedLineId !== "") {
+      body.set("purchase_id", cfg.state.purchase_id || "");
+      body.set("saved_line_id", savedLineId);
+    }
     for (var i = 0; i < masters.length; i++) {
       body.set(masters[i], valueOf(row, ".js-master[data-master='" + masters[i] + "']"));
     }

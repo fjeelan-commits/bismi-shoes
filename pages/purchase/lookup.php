@@ -146,7 +146,18 @@ if ($action === "peek") {
         echo json_encode(array("ok" => true, "id" => null));
         exit;
     }
-    $itemId = purchase_find_item_id($con, $barcode, $ids, $cost);
+    $itemId = 0;
+    $purchaseId = isset($_POST["purchase_id"]) ? (int) $_POST["purchase_id"] : 0;
+    $savedLineId = isset($_POST["saved_line_id"]) ? (int) $_POST["saved_line_id"] : 0;
+    if ($purchaseId > 0 && $savedLineId > 0) {
+        $savedLines = purchase_saved_lines($con, $purchaseId, $savedLineId);
+        if (isset($savedLines[$savedLineId])) {
+            $itemId = purchase_kept_item_id($savedLines[$savedLineId], $barcode, $ids, $cost);
+        }
+    }
+    if ($itemId === 0) {
+        $itemId = purchase_find_item_id($con, $barcode, $ids, $cost);
+    }
     echo json_encode(array("ok" => true, "id" => $itemId > 0 ? $itemId : null, "picture" => $itemId > 0 ? purchase_item_picture($con, $itemId) : ""));
     exit;
 }

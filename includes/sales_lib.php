@@ -171,13 +171,65 @@ function sales_allocate($lines, $discountAmount) {
     return $shares;
 }
 
-function sales_price_lines($con, $rawLines, $lineType, $local) {
+function sales_shows_cost_tax($line, $cost, $taxName) {
+    $shownCost = isset($line["land_cost"]) && is_scalar($line["land_cost"]) ? trim((string) $line["land_cost"]) : "";
+    $shownTax = isset($line["tax"]) && is_scalar($line["tax"]) ? trim((string) $line["tax"]) : "";
+    return $shownCost !== "" && purchase_money($shownCost) === purchase_money($cost) && $shownTax === trim((string) $taxName);
+}
+
+// Pairs submitted lines with the lines already saved on the bill, keyed by submitted index.
+// The cost and tax shown on screen only choose between saved lines; they are never trusted as values.
+function sales_match_saved_lines($con, $salesId, $rawLines, $lineType) {
+    $salesId = (int) $salesId;
+    $matched = array();
+    if ($salesId <= 0 || !is_array($rawLines)) {
+        return $matched;
+    }
+    $stmt = $con->prepare(
+        "SELECT sl.item_id, sl.land_cost, sl.tax_name, sl.tax_rate, im.cost AS master_cost, t.name AS master_tax
+        FROM sales_lines sl
+        JOIN item_master im ON im.id = sl.item_id
+        JOIN tax_master t ON t.id = im.tax_id
+        WHERE sl.sales_id = ? AND sl.line_type = ?
+        ORDER BY sl.sno"
+    );
+    $stmt->bind_param("is", $salesId, $lineType);
+    $stmt->execute();
+    $saved = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    foreach (array(true, false) as $exact) {
+        foreach ($rawLines as $index => $line) {
+            if (!is_array($line) || isset($matched[$index])) {
+                continue;
+            }
+            $itemId = isset($line["item_id"]) ? (int) $line["item_id"] : 0;
+            foreach ($saved as $key => $row) {
+                if ((int) $row["item_id"] !== $itemId) {
+                    continue;
+                }
+                if ($exact && !sales_shows_cost_tax($line, $row["land_cost"], $row["tax_name"])) {
+                    continue;
+                }
+                // A line freshly picked from the lookup shows the current master values.
+                if (!$exact && sales_shows_cost_tax($line, $row["master_cost"], $row["master_tax"])) {
+                    break;
+                }
+                $matched[$index] = $row;
+                unset($saved[$key]);
+                break;
+            }
+        }
+    }
+    return $matched;
+}
+
+function sales_price_lines($con, $rawLines, $lineType, $local, $salesId = 0) {
     $resolved = array();
     if (!is_array($rawLines)) {
         return array("ok" => true, "lines" => $resolved);
     }
     $label = $lineType === "return" ? "Sales return" : "Sales";
-    foreach ($rawLines as $line) {
+    $savedLines = sales_match_saved_lines($con, $salesId, $rawLines, $lineType);
+    foreach ($rawLines as $index => $line) {
         if (!is_array($line)) {
             continue;
         }
@@ -212,6 +264,13 @@ function sales_price_lines($con, $rawLines, $lineType, $local) {
             return array("ok" => false, "error" => $label . ": item was not found");
         }
         $land = purchase_money($item["cost"]);
+        $taxName = $item["tax_name"];
+        $taxRate = sales_tax_rate($item["tax_name"]);
+        if (isset($savedLines[$index])) {
+            $land = purchase_money($savedLines[$index]["land_cost"]);
+            $taxName = $savedLines[$index]["tax_name"];
+            $taxRate = (float) $savedLines[$index]["tax_rate"];
+        }
         $amount = purchase_money((float) $selling * (float) $qty);
         $profitAmount = purchase_money(((float) $selling - (float) $land) * (float) $qty);
         $profitPercent = "0.00";
@@ -225,8 +284,8 @@ function sales_price_lines($con, $rawLines, $lineType, $local) {
             "land_cost" => $land,
             "qty" => $qty,
             "amount" => $amount,
-            "tax_name" => $item["tax_name"],
-            "tax_rate_number" => sales_tax_rate($item["tax_name"]),
+            "tax_name" => $taxName,
+            "tax_rate_number" => $taxRate,
             "profit_amount" => $profitAmount,
             "profit_percent" => $profitPercent,
         );
@@ -325,11 +384,11 @@ function sales_save($con, $post) {
     }
 
     $local = sales_is_local($customer["state"], sales_shop_state($con));
-    $saleBuilt = sales_price_lines($con, isset($post["sales"]) ? $post["sales"] : array(), "sale", $local);
+    $saleBuilt = sales_price_lines($con, isset($post["sales"]) ? $post["sales"] : array(), "sale", $local, $salesId);
     if (!$saleBuilt["ok"]) {
         return $saleBuilt;
     }
-    $returnBuilt = sales_price_lines($con, isset($post["returns"]) ? $post["returns"] : array(), "return", $local);
+    $returnBuilt = sales_price_lines($con, isset($post["returns"]) ? $post["returns"] : array(), "return", $local, $salesId);
     if (!$returnBuilt["ok"]) {
         return $returnBuilt;
     }
