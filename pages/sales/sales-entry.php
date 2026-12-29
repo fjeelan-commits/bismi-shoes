@@ -45,13 +45,14 @@ if ($cash && ($cashRow = $cash->fetch_assoc())) {
     $state["customer_state"] = $cashRow["state"];
 }
 
-function sales_posted_lines($rows) {
+function sales_posted_lines($con, $rows) {
     $lines = array();
     if (!is_array($rows)) {
         return $lines;
     }
     foreach ($rows as $line) {
         if (is_array($line)) {
+            $line["picture"] = !empty($line["item_id"]) ? purchase_item_picture($con, (int) $line["item_id"]) : "";
             $lines[] = $line;
         }
     }
@@ -85,8 +86,8 @@ if (isset($_POST["save"])) {
     $state["pay_cash"] = isset($_POST["pay_cash"]) ? trim($_POST["pay_cash"]) : "";
     $state["pay_card"] = isset($_POST["pay_card"]) ? trim($_POST["pay_card"]) : "";
     $state["pay_upi"] = isset($_POST["pay_upi"]) ? trim($_POST["pay_upi"]) : "";
-    $state["sales"] = sales_posted_lines(isset($_POST["sales"]) ? $_POST["sales"] : array());
-    $state["returns"] = sales_posted_lines(isset($_POST["returns"]) ? $_POST["returns"] : array());
+    $state["sales"] = sales_posted_lines($con, isset($_POST["sales"]) ? $_POST["sales"] : array());
+    $state["returns"] = sales_posted_lines($con, isset($_POST["returns"]) ? $_POST["returns"] : array());
     if ($salesId > 0) {
         $existing = sales_fetch($con, $salesId);
         if ($existing) {
@@ -212,6 +213,7 @@ include(DIR_URL . "includes/sidebar.php");
               <thead>
                 <tr>
                   <th>S.No</th>
+                  <th>Picture</th>
                   <th>Barcode</th>
                   <th>Description</th>
                   <th>HSN</th>
@@ -250,6 +252,7 @@ include(DIR_URL . "includes/sidebar.php");
               <thead>
                 <tr>
                   <th style="color:red">S.No</th>
+                  <th style="color:red">Picture</th>
                   <th style="color:red">Barcode</th>
                   <th style="color:red">Description</th>
                   <th style="color:red">HSN</th>
@@ -372,6 +375,7 @@ include(DIR_URL . "includes/sidebar.php");
 
 <script>
 window.SALES_ENTRY = <?php echo json_encode(array(
+    "pictureBase" => BASE_URL . "uploads/items/",
     "lookupUrl" => BASE_URL . "pages/sales/lookup.php",
     "printUrl" => BASE_URL . "pages/sales/sales-print.php",
     "printId" => $printId,
@@ -392,6 +396,7 @@ document.getElementById("sales_return_bill").addEventListener("change", function
     }
 });
 </script>
-<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=1"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=2"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>

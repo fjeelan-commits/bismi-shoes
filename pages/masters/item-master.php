@@ -102,6 +102,9 @@ include(DIR_URL . "includes/sidebar.php");
       <div class="card">
         <div class="card-body">
           <h5 class="card-title">Item <?php echo (int) $view["id"]; ?></h5>
+          <div class="d-inline-block mb-3">
+            <?php echo item_picture_url($view["picture"]) !== "" ? item_picture_thumb($view["picture"], "item-thumb-detail") : "<span class=\"text-muted small\">No picture</span>"; ?>
+          </div>
           <div class="row g-2">
             <?php
             $fields = array("barcode" => "Barcode", "brand" => "Brand", "product" => "Product", "article" => "Article", "color" => "Color", "category" => "Category", "size" => "Size", "hsn" => "HSN", "tax" => "Tax", "mrp" => "MRP", "cost" => "Cost", "selling_price" => "Selling Price");
@@ -123,6 +126,7 @@ include(DIR_URL . "includes/sidebar.php");
             <thead>
               <tr>
                 <th>ID</th>
+                <th>Picture</th>
                 <th>Barcode</th>
                 <th>Brand</th>
                 <th>Product</th>
@@ -142,6 +146,7 @@ include(DIR_URL . "includes/sidebar.php");
               <?php if ($list && $list->num_rows > 0) { while ($row = $list->fetch_assoc()) { ?>
                 <tr>
                   <td><?php echo (int) $row["id"]; ?></td>
+                  <td class="item-picture-cell"><?php echo item_picture_thumb($row["picture"]); ?></td>
                   <td><?php echo item_h($row["barcode"]); ?></td>
                   <td><?php echo item_h($row["brand"]); ?></td>
                   <td><?php echo item_h($row["product"]); ?></td>
@@ -160,7 +165,7 @@ include(DIR_URL . "includes/sidebar.php");
                   </td>
                 </tr>
               <?php } } else { ?>
-                <tr><td colspan="14" class="text-center">No items yet</td></tr>
+                <tr><td colspan="15" class="text-center">No items yet</td></tr>
               <?php } ?>
             </tbody>
           </table>
@@ -169,5 +174,7 @@ include(DIR_URL . "includes/sidebar.php");
     </div>
   </section>
 </main>
+
+<script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=1"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>

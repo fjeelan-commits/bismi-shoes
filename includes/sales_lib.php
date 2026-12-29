@@ -94,7 +94,7 @@ function sales_preview_bill($con) {
 }
 
 function sales_item_select_sql() {
-    return "SELECT im.id, im.barcode, im.selling_price, im.cost AS land_cost,
+    return "SELECT im.id, im.barcode, im.picture, im.selling_price, im.cost AS land_cost,
         COALESCE(st.qty_on_hand, 0) AS qty_on_hand,
         b.name AS brand, p.name AS product, a.name AS article, c.name AS color,
         cat.name AS category, s.name AS size, h.name AS hsn, t.name AS tax, m.name AS mrp
@@ -561,7 +561,7 @@ function sales_fetch($con, $salesId) {
         return null;
     }
     $linesStmt = $con->prepare(
-        "SELECT sl.*, im.barcode,
+        "SELECT sl.*, im.barcode, im.picture,
             b.name AS brand, p.name AS product, a.name AS article, c.name AS color,
             cat.name AS category, s.name AS size, h.name AS hsn, m.name AS mrp,
             COALESCE(st.qty_on_hand, 0) AS qty_on_hand

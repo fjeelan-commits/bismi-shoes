@@ -1,0 +1,7 @@
+# Only stored item pictures are served from this folder.
+<FilesMatch ".*">
+    Require all denied
+</FilesMatch>
+<FilesMatch "^[a-f0-9]{40}\.(jpg|png|gif|webp)$">
+    Require all granted
+</FilesMatch>

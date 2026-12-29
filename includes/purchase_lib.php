@@ -1,6 +1,7 @@
 <?php
 
 require_once DIR_URL . "includes/name_masters.php";
+require_once DIR_URL . "includes/item_picture_lib.php";
 
 function purchase_h($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, "UTF-8");
@@ -114,7 +115,7 @@ function purchase_ensure_name($con, $key, $name) {
 }
 
 function purchase_item_select_sql() {
-    return "SELECT im.id, im.barcode, im.selling_price, im.cost,
+    return "SELECT im.id, im.barcode, im.selling_price, im.cost, im.picture,
         b.name AS brand, p.name AS product, a.name AS article, c.name AS color,
         cat.name AS category, s.name AS size, h.name AS hsn, t.name AS tax, m.name AS mrp
         FROM item_master im
@@ -184,6 +185,20 @@ function purchase_ensure_item($con, $barcode, $ids, $sellingPrice, $cost) {
     $update->bind_param("si", $sellingPrice, $itemId);
     $update->execute();
     return $itemId;
+}
+
+function purchase_item_picture($con, $itemId) {
+    $stmt = $con->prepare("SELECT picture FROM item_master WHERE id = ?");
+    $stmt->bind_param("i", $itemId);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    return $row && $row["picture"] !== null ? $row["picture"] : "";
+}
+
+function purchase_set_item_picture($con, $itemId, $picture) {
+    $stmt = $con->prepare("UPDATE item_master SET picture = NULLIF(?, '') WHERE id = ?");
+    $stmt->bind_param("si", $picture, $itemId);
+    return $stmt->execute();
 }
 
 function purchase_stock_apply($con, $itemId, $delta) {
@@ -302,6 +317,16 @@ function purchase_save($con, $post) {
         $itemId = purchase_ensure_item($con, $barcode, $ids, $selling, $cost);
         if ($itemId <= 0) {
             return purchase_fail($con, "Could not save the item");
+        }
+        $picture = isset($line["picture"]) && is_string($line["picture"]) ? trim($line["picture"]) : "";
+        $pictureRemoved = isset($line["picture_removed"]) && (string) $line["picture_removed"] === "1";
+        if ($picture !== "" || $pictureRemoved) {
+            if ($picture !== "" && !item_picture_exists($picture) && purchase_item_picture($con, $itemId) !== $picture) {
+                return purchase_fail($con, "The picture for barcode " . $barcode . " is missing. Upload it again or remove it");
+            }
+            if (!purchase_set_item_picture($con, $itemId, $picture)) {
+                return purchase_fail($con, "Could not save the item picture");
+            }
         }
         $sno++;
         $resolvedItems[] = array(
@@ -525,7 +550,7 @@ function purchase_fetch($con, $purchaseId) {
         return null;
     }
     $itemsStmt = $con->prepare(
-        "SELECT pi.sno, pi.item_id, pi.selling_price, pi.cost, pi.qty, pi.amount, im.barcode,
+        "SELECT pi.sno, pi.item_id, pi.selling_price, pi.cost, pi.qty, pi.amount, im.barcode, im.picture,
             b.name AS brand, p.name AS product, a.name AS article, c.name AS color,
             cat.name AS category, s.name AS size, h.name AS hsn, t.name AS tax, m.name AS mrp
         FROM purchase_items pi

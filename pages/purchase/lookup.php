@@ -147,7 +147,7 @@ if ($action === "peek") {
         exit;
     }
     $itemId = purchase_find_item_id($con, $barcode, $ids, $cost);
-    echo json_encode(array("ok" => true, "id" => $itemId > 0 ? $itemId : null));
+    echo json_encode(array("ok" => true, "id" => $itemId > 0 ? $itemId : null, "picture" => $itemId > 0 ? purchase_item_picture($con, $itemId) : ""));
     exit;
 }
 

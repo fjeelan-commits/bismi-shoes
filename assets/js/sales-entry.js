@@ -77,11 +77,18 @@
     tr.appendChild(td);
   }
 
+  function setPicture(row, name) {
+    var cell = row.querySelector(".item-picture-cell");
+    cell.innerHTML = "";
+    cell.appendChild(window.ItemPicture.thumb(name ? cfg.pictureBase + encodeURIComponent(name) : ""));
+  }
+
   function addLine(body, group, data) {
     data = data || {};
     var index = group === "returns" ? returnIndex++ : saleIndex++;
     var tr = document.createElement("tr");
-    tr.innerHTML = "<td class=\"sno\"></td>";
+    tr.innerHTML = "<td class=\"sno\"></td><td class=\"item-picture-cell\"></td>";
+    setPicture(tr, data.picture);
     appendCell(tr, input("js-barcode", fieldName(group, index, "barcode"), data.barcode || ""));
     appendCell(tr, input("js-description", fieldName(group, index, "description"), data.description || "", { readOnly: true }));
     appendCell(tr, input("js-hsn", fieldName(group, index, "hsn"), data.hsn || "", { readOnly: true }));
@@ -389,6 +396,7 @@
     row.querySelector(".js-selling").value = data.selling_price || "";
     row.querySelector(".js-land").value = data.land_cost || "";
     row.querySelector(".js-item-id").value = data.id || "";
+    setPicture(row, data.picture);
     row.querySelector(".js-qty").focus();
   }
 
@@ -542,6 +550,7 @@ if (
       row.querySelector(".js-tax").value = "";
       row.querySelector(".js-mrp").value = "";
       row.querySelector(".js-land").value = "";
+      setPicture(row, "");
     }
     if (target.id === "pay_cash") {
       cashTouched = true;
@@ -564,6 +573,7 @@ if (
       for (var i = 0; i < inputs.length; i++) {
         inputs[i].value = "";
       }
+      setPicture(row, "");
     } else {
       row.remove();
     }

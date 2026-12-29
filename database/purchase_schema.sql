@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS item_master (
   mrp_id INT NOT NULL,
   selling_price DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   cost DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  picture VARCHAR(100) NULL DEFAULT NULL,
   crt_date DATE NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_item_combo (barcode, brand_id, product_id, article_id, color_id, category_id, size_id, hsn_id, tax_id, mrp_id, cost),
@@ -126,6 +127,9 @@ CREATE TABLE IF NOT EXISTS item_master (
   CONSTRAINT fk_item_tax FOREIGN KEY (tax_id) REFERENCES tax_master (id),
   CONSTRAINT fk_item_mrp FOREIGN KEY (mrp_id) REFERENCES mrp_master (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Item picture (file name inside uploads/items) for databases created before this column existed.
+ALTER TABLE item_master ADD COLUMN IF NOT EXISTS picture VARCHAR(100) NULL DEFAULT NULL AFTER cost;
 
 CREATE TABLE IF NOT EXISTS purchase_header (
   id INT NOT NULL AUTO_INCREMENT,

@@ -24,13 +24,33 @@ $state = array(
 );
 
 if (isset($_POST["save"])) {
-    $result = purchase_save($con, $_POST);
+    // The grid arrives as JSON so large bills stay under PHP's max_input_vars limit.
+    $gridError = false;
+    foreach (array("items", "addless") as $group) {
+        if (isset($_POST[$group . "_json"])) {
+            $decoded = json_decode((string) $_POST[$group . "_json"], true);
+            if (!is_array($decoded)) {
+                $gridError = true;
+                $decoded = array();
+            }
+            $_POST[$group] = array();
+            foreach ($decoded as $line) {
+                if (is_array($line)) {
+                    $_POST[$group][] = array_map(function ($value) {
+                        return is_scalar($value) ? (string) $value : "";
+                    }, $line);
+                }
+            }
+        }
+    }
+    $result = $gridError ? array("ok" => false, "error" => "The bill could not be read. Please try again") : purchase_save($con, $_POST);
     if ($result["ok"]) {
         $_SESSION["purchase_success"] = "Purchase saved";
         header("Location: " . BASE_URL . "pages/purchase/purchase-list.php");
         exit;
     }
     $error = $result["error"];
+    $state["restored"] = true;
     $purchaseId = isset($_POST["purchase_id"]) ? (int) $_POST["purchase_id"] : 0;
     $state["purchase_id"] = $purchaseId;
     $state["supplier_id"] = isset($_POST["supplier_id"]) ? (int) $_POST["supplier_id"] : "";
@@ -408,12 +428,19 @@ include(DIR_URL . "includes/sidebar.php");
                     Purchase Items
                 </span>
 
-                <button type="button" class="btn btn-sm btn-light" id="addItemRow">
-                    <i class="bi bi-plus-lg"></i> Add line
-                </button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-light" id="importItems" title="Import items from the supplier's Excel (.xlsx) file">
+                        <i class="bi bi-file-earmark-excel"></i> Import
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light" id="addItemRow">
+                        <i class="bi bi-plus-lg"></i> Add line
+                    </button>
+                </div>
             </div>
 
             <div class="card-body">
+
+                <div id="importStatus" class="alert py-2 small" role="status" hidden></div>
 
                 <!-- Items Table -->
                 <div class="table-scroll">
@@ -421,6 +448,7 @@ include(DIR_URL . "includes/sidebar.php");
                         <thead>
                             <tr>
                                 <th>S.No</th>
+                                <th>Picture</th>
                                 <th>Barcode</th>
                                 <th>Brand</th>
                                 <th>Product</th>
@@ -460,6 +488,8 @@ include(DIR_URL . "includes/sidebar.php");
                                 <li>On Brand, Product, Article, Color, Category, Size, HSN, Tax and MRP, press F2 to pick an existing name.</li>
                                 <li>Press Enter to keep a unique name or F3 to open that master.</li>
                                 <li>Enter in Qty adds a line and repeats the previous line where the new line is blank.</li>
+                                <li>Import fills items, invoice details and GST lines from the supplier's Excel (.xlsx) file.</li>
+                                <li>Click a cell in the Picture column to upload, view, replace or remove a picture.</li>
                             </ul>
                         </div>
                     </div>
@@ -526,8 +556,13 @@ include(DIR_URL . "includes/sidebar.php");
   </div>
 </div>
 
+<input type="file" id="importFile" accept=".xlsx" hidden>
+<input type="file" id="pictureFile" accept="image/jpeg,image/png,image/gif,image/webp" hidden>
+
 <script>
 window.PURCHASE_ENTRY = <?php echo json_encode(array(
+    "importUrl" => BASE_URL . "pages/purchase/import-items.php",
+    "pictureBase" => BASE_URL . "uploads/items/",
     "lookupUrl" => BASE_URL . "pages/purchase/lookup.php",
     "supplierForm" => BASE_URL . "pages/masters/supplier-master.php?popup=1",
     "addlessForm" => BASE_URL . "pages/masters/addless-master.php?popup=1",
@@ -539,7 +574,8 @@ window.PURCHASE_ENTRY = <?php echo json_encode(array(
     }, name_master_map()),
 ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 </script>
-<script src="<?php echo BASE_URL; ?>assets/js/purchase-entry.js"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=1"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/purchase-entry.js?v=2"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>
 <style>

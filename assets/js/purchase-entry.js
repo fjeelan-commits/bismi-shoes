@@ -16,6 +16,13 @@
   var lookupState = null;
   var addlessIndex = 0;
   var itemIndex = 0;
+  var importButton = document.getElementById("importItems");
+  var importFile = document.getElementById("importFile");
+  var importStatus = document.getElementById("importStatus");
+  var pictureFile = document.getElementById("pictureFile");
+  var pictureTarget = null;
+  var imported = null;
+  var busy = 0;
 
   function money(value) {
     var number = parseFloat(value);
@@ -45,8 +52,7 @@
     if (options && options.type) {
       el.type = options.type;
       if (options.type === "number") {
-        // el.step = "0.01";
-        el.step = "1";
+        el.step = options.step || "0.01";
         el.min = "0";
       }
     }
@@ -73,13 +79,83 @@
     appendRemove(tr);
     addlessBody.appendChild(tr);
     renumber(addlessBody);
+    return tr;
   }
 
-  function addItemRow(data) {
+  function hiddenInput(className, name, value) {
+    var el = document.createElement("input");
+    el.type = "hidden";
+    el.className = className;
+    el.name = name;
+    el.value = value == null ? "" : value;
+    return el;
+  }
+
+  function appendPicture(tr, index, data) {
+    var td = document.createElement("td");
+    td.className = "item-picture-cell";
+    var button = document.createElement("button");
+    button.type = "button";
+    button.tabIndex = -1;
+    button.className = "item-picture-pick js-picture-pick";
+    td.appendChild(button);
+    td.appendChild(hiddenInput("js-picture", fieldName("items", index, "picture"), ""));
+    td.appendChild(hiddenInput("js-picture-removed", fieldName("items", index, "picture_removed"), data.picture_removed === "1" ? "1" : ""));
+    tr.appendChild(td);
+    setPicture(tr, data.picture || "", data.picture_source || "auto");
+  }
+
+  // source: "user" (uploaded, imported or kept from a failed save) or "auto" (from the item master or the previous line).
+  function setPicture(tr, name, source) {
+    tr.querySelector(".js-picture").value = name || "";
+    tr._pictureSource = name ? source : "auto";
+    if (name) {
+      tr.querySelector(".js-picture-removed").value = "";
+    }
+    var button = tr.querySelector(".js-picture-pick");
+    button.innerHTML = "";
+    button.classList.toggle("is-empty", !name);
+    var label = name ? "View or change picture" : "Upload picture";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    if (name) {
+      var img = document.createElement("img");
+      img.className = "item-thumb";
+      img.alt = "Item picture";
+      img.src = cfg.pictureBase + encodeURIComponent(name);
+      button.appendChild(img);
+    } else {
+      var icon = document.createElement("i");
+      icon.className = "bi bi-image";
+      button.appendChild(icon);
+    }
+  }
+
+  function adoptSavedPicture(tr, saved) {
+    if (!saved || valueOf(tr, ".js-picture-removed") === "1" || tr._pictureSource === "user") {
+      return;
+    }
+    if (valueOf(tr, ".js-picture") !== saved) {
+      setPicture(tr, saved, "auto");
+    }
+  }
+
+  function sameItemRows(tr) {
+    var id = valueOf(tr, ".js-item-id");
+    if (!id) {
+      return [tr];
+    }
+    return Array.prototype.filter.call(itemBody.querySelectorAll("tr"), function (other) {
+      return other === tr || valueOf(other, ".js-item-id") === id;
+    });
+  }
+
+  function addItemRow(data, noCopy) {
     data = data || {};
     var index = itemIndex++;
     var tr = document.createElement("tr");
     tr.innerHTML = "<td class=\"sno\"></td>";
+    appendPicture(tr, index, data);
     appendCell(tr, input("js-barcode", fieldName("items", index, "barcode"), data.barcode || ""));
     masters.forEach(function (key) {
       appendCell(tr, input("js-master", fieldName("items", index, key), data[key] || "", null, key));
@@ -90,13 +166,18 @@
     });
     appendCell(tr, input("js-selling text-end", fieldName("items", index, "selling_price"), data.selling_price || "", { type: "number" }));
     appendCell(tr, input("js-cost text-end", fieldName("items", index, "cost"), data.cost || "", { type: "number" }));
-    appendCell(tr, input("js-qty text-end", fieldName("items", index, "qty"), data.qty || "", { type: "number" }));
+    appendCell(tr, input("js-qty text-end", fieldName("items", index, "qty"), data.qty || "", { type: "number", step: "1" }));
     appendCell(tr, input("js-amount text-end", fieldName("items", index, "amount"), data.amount || "", { readOnly: true }));
     appendCell(tr, input("js-item-id", fieldName("items", index, "item_id"), data.item_id || "", { readOnly: true }));
     appendRemove(tr);
-    copyPreviousItem(tr);
+    if (noCopy !== true) {
+      copyPreviousItem(tr);
+    }
     itemBody.appendChild(tr);
-    renumber(itemBody);
+    if (noCopy !== true) {
+      renumber(itemBody);
+    }
+    return tr;
   }
 
   function copyIfEmpty(row, selector, value) {
@@ -119,6 +200,9 @@
     copyIfEmpty(row, ".js-selling", valueOf(previous, ".js-selling"));
     copyIfEmpty(row, ".js-cost", valueOf(previous, ".js-cost"));
     copyIfEmpty(row, ".js-qty", valueOf(previous, ".js-qty"));
+    if (valueOf(previous, ".js-picture") !== "") {
+      setPicture(row, valueOf(previous, ".js-picture"), "auto");
+    }
   }
 
   function appendCell(tr, el) {
@@ -207,10 +291,19 @@
       note.textContent = "Invoice amount must match the net amount (" + moneyText(net) + ") before saving.";
       note.className = "small text-danger mb-2";
     }
-    document.getElementById("savePurchase").disabled = !(matched && supplierReady && hasItem);
+    document.getElementById("savePurchase").disabled = !(matched && supplierReady && hasItem && busy === 0);
+  }
+
+  function peekKey(row) {
+    return [valueOf(row, ".js-barcode"), valueOf(row, ".js-cost")].concat(masters.map(function (key) {
+      return valueOf(row, ".js-master[data-master='" + key + "']");
+    })).join("\u0001");
   }
 
   function schedulePeek(row) {
+    if (row._peekKey === peekKey(row)) {
+      return;
+    }
     clearTimeout(row._peekTimer);
     row._peekTimer = setTimeout(function () {
       peekItem(row);
@@ -226,12 +319,33 @@
       body.set(masters[i], valueOf(row, ".js-master[data-master='" + masters[i] + "']"));
     }
     var token = String(Date.now()) + Math.random();
+    var key = peekKey(row);
     row._peekToken = token;
+    row._peekKey = key;
     post(body).then(function (data) {
-      if (row._peekToken !== token || !data || !data.ok) {
+      if (row._peekToken !== token) {
+        return;
+      }
+      if (!data || !data.ok) {
+        row._peekKey = null;
         return;
       }
       row.querySelector(".js-item-id").value = data.id ? String(data.id) : "";
+      adoptSavedPicture(row, data.picture);
+    });
+  }
+
+  function postImport(body) {
+    busy++;
+    recalc();
+    return fetch(cfg.importUrl, { method: "POST", body: body }).then(function (response) {
+      return response.json();
+    }).catch(function () {
+      return { ok: false, error: "The server could not process this request" };
+    }).then(function (data) {
+      busy--;
+      recalc();
+      return data || { ok: false };
     });
   }
 
@@ -324,6 +438,7 @@
       inputEl.value = data.name;
       var row = rowOf(inputEl);
       row.querySelector(".js-item-id").value = "";
+      row._peekKey = null;
       focusNext(inputEl);
       recalc();
     });
@@ -376,6 +491,13 @@
     row.querySelector(".js-selling").value = data.selling_price || "";
     row.querySelector(".js-cost").value = data.cost || "";
     row.querySelector(".js-item-id").value = data.id || "";
+    row._peekKey = peekKey(row);
+    row._peekToken = null;
+    clearTimeout(row._peekTimer);
+    row.querySelector(".js-picture-removed").value = "";
+    if (data.picture || row._pictureSource !== "user") {
+      setPicture(row, data.picture || "", "auto");
+    }
     row.querySelector(".js-qty").focus();
   }
 
@@ -430,6 +552,7 @@
           onPick: function (row) {
             document.getElementById("supplier_name").value = row.name;
             document.getElementById("supplier_id").value = row.id;
+            refreshCharges();
           }
         });
       } else if (target.classList.contains("js-barcode")) {
@@ -456,6 +579,7 @@
           onPick: function (row) {
             masterInput.value = row.name;
             rowOf(masterInput).querySelector(".js-item-id").value = "";
+            rowOf(masterInput)._peekKey = null;
             masterInput.focus();
           }
         });
@@ -503,7 +627,10 @@
       row.querySelector(".js-ledger-type").value = "";
     }
     if (target.classList.contains("js-barcode") || target.classList.contains("js-master") || target.classList.contains("js-cost")) {
-      rowOf(target).querySelector(".js-item-id").value = "";
+      var edited = rowOf(target);
+      edited.querySelector(".js-item-id").value = "";
+      edited._peekKey = null;
+      edited._peekToken = null;
     }
     recalc();
   });
@@ -520,6 +647,13 @@
       for (var i = 0; i < inputs.length; i++) {
         inputs[i].value = "";
       }
+      if (body === itemBody) {
+        row._peekKey = null;
+        row._peekToken = null;
+        clearTimeout(row._peekTimer);
+        setPicture(row, "", "auto");
+      }
+      row._imported = false;
     } else {
       row.remove();
     }
@@ -535,6 +669,260 @@
     addItemRow();
     recalc();
   });
+
+  // ---------- Pictures ----------
+
+  var maxPictureBytes = 5 * 1024 * 1024;
+
+  function choosePicture(row) {
+    pictureTarget = row;
+    pictureFile.value = "";
+    pictureFile.click();
+  }
+
+  function removePicture(row) {
+    sameItemRows(row).forEach(function (other) {
+      setPicture(other, "", "auto");
+      other.querySelector(".js-picture-removed").value = "1";
+    });
+  }
+
+  // Shrinks large photos before upload.
+  function preparePicture(file) {
+    var limit = 1200;
+    if (file.type === "image/gif" || file.size <= 300 * 1024) {
+      return Promise.resolve(file);
+    }
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        resolve(file);
+      };
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var scale = Math.min(1, limit / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(function (blob) {
+          resolve(blob && blob.size < file.size ? blob : file);
+        }, "image/jpeg", 0.85);
+      };
+      img.src = url;
+    });
+  }
+
+  itemBody.addEventListener("click", function (event) {
+    var pick = event.target.closest(".js-picture-pick");
+    if (!pick) {
+      return;
+    }
+    var row = rowOf(pick);
+    var name = valueOf(row, ".js-picture");
+    if (!name) {
+      choosePicture(row);
+      return;
+    }
+    var barcode = valueOf(row, ".js-barcode");
+    window.ItemPicture.open(cfg.pictureBase + encodeURIComponent(name), {
+      title: barcode ? "Picture - " + barcode : "Item Picture",
+      onReplace: function () { choosePicture(row); },
+      onRemove: function () { removePicture(row); }
+    });
+  });
+
+  pictureFile.addEventListener("change", function () {
+    var file = pictureFile.files[0];
+    var row = pictureTarget;
+    if (!file || !row) {
+      return;
+    }
+    if (["image/jpeg", "image/png", "image/gif", "image/webp"].indexOf(file.type) < 0) {
+      window.alert("Choose a JPG, PNG, GIF or WebP picture");
+      return;
+    }
+    var pick = row.querySelector(".js-picture-pick");
+    pick.disabled = true;
+    busy++;
+    recalc();
+    preparePicture(file).then(function (blob) {
+      busy--;
+      if (blob.size > maxPictureBytes) {
+        recalc();
+        return { ok: false, error: "The picture must be 5 MB or smaller" };
+      }
+      var body = new FormData();
+      body.set("action", "picture");
+      body.set("picture", blob, "picture");
+      return postImport(body);
+    }).then(function (data) {
+      pick.disabled = false;
+      if (!data.ok) {
+        window.alert(data.error || "Could not upload the picture");
+        return;
+      }
+      sameItemRows(row).forEach(function (other) {
+        setPicture(other, data.name, "user");
+      });
+    });
+  });
+
+  // ---------- Excel import ----------
+
+  function showStatus(type, text) {
+    importStatus.className = "alert alert-" + type + " py-2 small";
+    importStatus.textContent = text;
+    importStatus.hidden = false;
+  }
+
+  function gridHasData() {
+    return Array.prototype.some.call(itemBody.querySelectorAll(".js-barcode"), function (el) { return el.value.trim() !== ""; }) ||
+      Array.prototype.some.call(addlessBody.querySelectorAll(".js-description"), function (el) { return el.value.trim() !== ""; });
+  }
+
+  function addCharges(charges) {
+    Array.prototype.forEach.call(addlessBody.querySelectorAll("tr"), function (row) {
+      if (row._imported || (valueOf(row, ".js-description") === "" && valueOf(row, ".js-add") === "" && valueOf(row, ".js-less") === "")) {
+        row.remove();
+      }
+    });
+    charges.lines.forEach(function (line) {
+      addAddlessRow(line)._imported = true;
+    });
+    if (!addlessBody.firstElementChild) {
+      addAddlessRow();
+    }
+    renumber(addlessBody);
+    imported.local = charges.local;
+    showStatus(imported.warnings.length ? "warning" : "success",
+      [imported.summary + " " + (charges.local ? "CGST/SGST" : "IGST") + " applied" +
+        (document.getElementById("supplier_id").value ? "." : ". It will update once a supplier is chosen.")].concat(imported.warnings).join("\n"));
+  }
+
+  function refreshCharges() {
+    if (!imported) {
+      return;
+    }
+    var state = imported;
+    var body = new FormData();
+    body.set("action", "charges");
+    body.set("supplier_id", document.getElementById("supplier_id").value);
+    body.set("taxes", JSON.stringify(state.taxes));
+    body.set("roundoff", state.roundoff);
+    postImport(body).then(function (data) {
+      if (state !== imported) {
+        return;
+      }
+      if (!data.ok) {
+        showStatus("danger", data.error || "Could not update the GST lines");
+        return;
+      }
+      if (data.charges.local !== state.local) {
+        addCharges(data.charges);
+        recalc();
+      } else {
+        showStatus(state.warnings.length ? "warning" : "success",
+          [state.summary + " " + (state.local ? "CGST/SGST" : "IGST") + " applied."].concat(state.warnings).join("\n"));
+      }
+    });
+  }
+
+  function applyImport(data) {
+    itemBody.innerHTML = "";
+    addlessBody.innerHTML = "";
+    data.items.forEach(function (item) {
+      var line = Object.assign({}, item, item.picture ? { picture_source: "user" } : { picture: item.saved_picture || "" });
+      var row = addItemRow(line, true);
+      row._peekKey = peekKey(row);
+    });
+    renumber(itemBody);
+    document.getElementById("invoice_no").value = data.invoice_no;
+    document.getElementById("invoice_amount").value = data.invoice_amount;
+    imported = {
+      taxes: data.taxes,
+      roundoff: data.roundoff,
+      warnings: data.warnings || [],
+      summary: "Imported " + data.items.length + " item" + (data.items.length === 1 ? "" : "s") + " for invoice " + data.invoice_no + "."
+    };
+    addCharges(data.charges);
+    recalc();
+  }
+
+  importButton.addEventListener("click", function () {
+    importFile.value = "";
+    importFile.click();
+  });
+
+  importFile.addEventListener("change", function () {
+    var file = importFile.files[0];
+    if (!file) {
+      return;
+    }
+    if (/\.xls$/i.test(file.name)) {
+      showStatus("danger", "Old .xls files are not supported. Open the file in Excel and save it as .xlsx");
+      return;
+    }
+    if (!/\.xlsx$/i.test(file.name)) {
+      showStatus("danger", "Only Excel (.xlsx) files can be imported");
+      return;
+    }
+    if (gridHasData() && !window.confirm("Replace the current items, add/less lines and invoice details with this file?")) {
+      return;
+    }
+    var body = new FormData();
+    body.set("action", "import");
+    body.set("file", file);
+    body.set("supplier_id", document.getElementById("supplier_id").value);
+    importButton.disabled = true;
+    showStatus("info", "Importing " + file.name + "...");
+    postImport(body).then(function (data) {
+      importButton.disabled = false;
+      if (!data.ok) {
+        showStatus("danger", data.error || "Import failed");
+        return;
+      }
+      applyImport(data);
+    });
+  });
+
+  // ---------- Save ----------
+
+  var packed = [];
+
+  function unpack() {
+    packed.forEach(function (field) {
+      field.el.name = field.name;
+    });
+    packed = [];
+  }
+
+  // Sends each grid as one JSON field, so long bills are not cut off.
+  form.addEventListener("submit", function () {
+    unpack();
+    [["items", itemBody], ["addless", addlessBody]].forEach(function (group) {
+      var lines = Array.prototype.map.call(group[1].querySelectorAll("tr"), function (row) {
+        var line = {};
+        row.querySelectorAll("input[name]").forEach(function (el) {
+          line[el.name.slice(el.name.lastIndexOf("[") + 1, -1)] = el.value;
+          packed.push({ el: el, name: el.name });
+        });
+        return line;
+      });
+      var name = group[0] + "_json";
+      var holder = form.querySelector("input[name='" + name + "']") || form.appendChild(hiddenInput("", name, ""));
+      holder.value = JSON.stringify(lines);
+    });
+    packed.forEach(function (field) {
+      field.el.removeAttribute("name");
+    });
+  });
+  window.addEventListener("pageshow", unpack);
   document.getElementById("lookupClose").addEventListener("click", closeLookup);
   modal.addEventListener("click", function (event) {
     if (event.target === modal) {
@@ -567,7 +955,13 @@
   if (startingItems.length === 0) {
     addItemRow();
   } else {
-    startingItems.forEach(addItemRow);
+    startingItems.forEach(function (item) {
+      if (cfg.state.restored) {
+        item.picture_source = "user";
+      }
+      addItemRow(item, true);
+    });
+    renumber(itemBody);
   }
   recalc();
 })();
