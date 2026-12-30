@@ -652,8 +652,8 @@ if (
     frame.style.position = "fixed";
     frame.style.left = "0";
     frame.style.top = "0";
-    frame.style.width = "0";
-    frame.style.height = "0";
+    frame.style.width = "80mm";
+    frame.style.height = "100vh";
     frame.style.border = "0";
     frame.style.opacity = "0";
     frame.style.pointerEvents = "none";
