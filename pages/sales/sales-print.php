@@ -135,7 +135,7 @@ if ($bare) {
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <title>POS Invoice</title>
+  <title></title>
 </head>
 <body class="sales-slip-bare">
 <?php
@@ -323,39 +323,52 @@ if ($bare) {
     width: 72mm;
     max-width: 72mm;
     margin: 0 auto;
-    padding: 1mm;
+    padding: 0;
     box-sizing: border-box;
     color: #000 !important;
-    font-family: "Courier New", Courier, monospace;
-    font-size: 16px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 20px;
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.2;
     -webkit-font-smoothing: none;
   }
-  .sales-slip header p { display: block; text-align: center; margin: 0; font-size: 13px; }
-  .sales-slip .company-print-name { font-size: 20px; font-weight: 700; }
-  .sales-slip .pos-invoice-title { font-size: 16px; font-weight: 700; margin-top: 4px; }
+  .sales-slip .company-print-logo-slip {
+    width: 88px;
+    height: 88px;
+    margin: 0 auto 2px;
+  }
+  .sales-slip header p {
+    display: block;
+    text-align: center;
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.2;
+  }
+  .sales-slip .company-print-name { font-size: 24px; font-weight: 700; margin: 0; }
+  .sales-slip .pos-invoice-title { font-size: 18px; font-weight: 700; margin: 2px 0 0; }
   .sales-slip p { display: flex; justify-content: space-between; gap: 6px; margin: 0; }
-  .sales-slip .item-line { margin: 5px 0; }
-  .sales-slip .item-name { margin: 0; }
-  .sales-slip .item-line p span { padding-left: 12px; }
-  .sales-slip .section-title { display: block; text-align: center; font-weight: 700; margin: 6px 0; }
+  .sales-slip > p { font-size: 16px; }
+  .sales-slip .item-line { margin: 2px 0; }
+  .sales-slip .item-name { margin: 0; font-size: 20px; }
+  .sales-slip .item-line p { font-size: 20px; }
+  .sales-slip .item-line p span { padding-left: 8px; }
+  .sales-slip .section-title { display: block; text-align: center; font-weight: 700; margin: 3px 0; font-size: 18px; }
   .sales-slip table { width: 100%; max-width: 100%; border-collapse: collapse; }
-  .sales-slip th, .sales-slip td { vertical-align: top; padding: 1px 0; }
+  .sales-slip th, .sales-slip td { vertical-align: top; padding: 0; }
   .sales-slip .num { text-align: right; white-space: nowrap; }
-  .sales-slip .tax-table { font-size: 13px; line-height: 1.25; }
-  .sales-slip .tax-table th, .sales-slip .tax-table td { padding: 1px 0; }
+  .sales-slip .tax-table { font-size: 15px; line-height: 1.2; }
+  .sales-slip .tax-table th, .sales-slip .tax-table td { padding: 0; }
   .sales-slip .tax-table th { text-align: left; font-weight: 700; }
   .sales-slip .tax-table th.num, .sales-slip .tax-table td.num { text-align: right; }
-  .sales-slip .tax-table .tax-split td { padding: 0 0 4px; font-size: 12px; }
-  .sales-slip .tax-table tfoot td { font-weight: 700; padding-top: 2px; }
-  .sales-slip hr { border: 0; border-top: 2px dashed #000; margin: 6px 0; }
-  .sales-slip .grand { font-size: 22px; font-weight: 700; margin-top: 2px; }
-  .sales-slip .gst-note { display: block; text-align: center; margin: 2px 0; }
+  .sales-slip .tax-table .tax-split td { padding: 0 0 2px; font-size: 15px; }
+  .sales-slip .tax-table tfoot td { font-weight: 700; padding-top: 1px; }
+  .sales-slip hr { border: 0; border-top: 2px dashed #000; margin: 3px 0; }
+  .sales-slip .grand { font-size: 28px; font-weight: 700; margin-top: 1px; line-height: 1.15; }
+  .sales-slip .gst-note { display: block; text-align: center; margin: 1px 0; font-size: 16px; }
   .sales-slip .paid { font-weight: 700; }
-  .sales-slip .thanks { display: block; text-align: center; margin-top: 8px; font-size: 14px; }
+  .sales-slip .thanks { display: block; text-align: center; margin: 3px 0 0; font-size: 16px; }
   @media print {
-    @page { size: 80mm 297mm; margin: 0; }
+    @page { margin: 0; }
     html, body, .sales-slip-page, .sales-slip-bare, .sales-slip, .sales-slip * {
       color: #000 !important;
       background: #fff !important;
@@ -368,9 +381,10 @@ if ($bare) {
       padding: 0 !important;
       width: 80mm !important;
       max-width: 80mm !important;
+      overflow: hidden !important;
     }
     body { background: #fff; }
-    .sales-slip { width: 72mm; max-width: 72mm; margin: 0 auto; padding: 1mm; }
+    .sales-slip { width: 72mm; max-width: 72mm; margin: 0 auto; padding: 0; }
   }
 </style>
 <script>
@@ -379,7 +393,8 @@ if ($bare) {
     if (!slip) {
       return;
     }
-    var heightMm = Math.ceil(slip.getBoundingClientRect().height * 25.4 / 96) + 4;
+    document.title = "";
+    var heightMm = Math.ceil(slip.getBoundingClientRect().height * 25.4 / 96) + 2;
     if (heightMm < 40) {
       heightMm = 40;
     }
@@ -389,7 +404,8 @@ if ($bare) {
       style.id = "receipt-page-size";
     }
     document.documentElement.appendChild(style);
-    style.textContent = "@page { size: 80mm " + heightMm + "mm; margin: 0; }";
+    style.textContent = "@page { size: 80mm " + heightMm + "mm; margin: 0; }"
+      + "@media print { html, body { height: " + heightMm + "mm !important; max-height: " + heightMm + "mm !important; overflow: hidden !important; } }";
   }
 
   function salesSlipWhenReady(callback) {
@@ -423,6 +439,9 @@ if ($bare) {
 
   window.addEventListener("load", function () {
     salesSlipWhenReady(salesSlipApplyPageSize);
+  });
+  window.addEventListener("beforeprint", function () {
+    salesSlipApplyPageSize();
   });
 </script>
 <?php if ($autoprint && $bill) { ?>
