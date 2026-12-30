@@ -327,46 +327,46 @@ if ($bare) {
     box-sizing: border-box;
     color: #000 !important;
     font-family: Arial, Helvetica, sans-serif;
-    font-size: 20px;
+    font-size: 12px;
     font-weight: 700;
     line-height: 1.2;
     -webkit-font-smoothing: none;
   }
   .sales-slip .company-print-logo-slip {
-    width: 88px;
-    height: 88px;
+    width: 64px;
+    height: 64px;
     margin: 0 auto 2px;
   }
   .sales-slip header p {
     display: block;
     text-align: center;
     margin: 0;
-    font-size: 16px;
+    font-size: 11px;
     line-height: 1.2;
   }
-  .sales-slip .company-print-name { font-size: 24px; font-weight: 700; margin: 0; }
-  .sales-slip .pos-invoice-title { font-size: 18px; font-weight: 700; margin: 2px 0 0; }
+  .sales-slip .company-print-name { font-size: 14px; font-weight: 700; margin: 0; }
+  .sales-slip .pos-invoice-title { font-size: 12px; font-weight: 700; margin: 2px 0 0; }
   .sales-slip p { display: flex; justify-content: space-between; gap: 6px; margin: 0; }
-  .sales-slip > p { font-size: 16px; }
+  .sales-slip > p { font-size: 12px; }
   .sales-slip .item-line { margin: 2px 0; }
-  .sales-slip .item-name { margin: 0; font-size: 20px; }
-  .sales-slip .item-line p { font-size: 20px; }
+  .sales-slip .item-name { margin: 0; font-size: 12px; }
+  .sales-slip .item-line p { font-size: 12px; }
   .sales-slip .item-line p span { padding-left: 8px; }
-  .sales-slip .section-title { display: block; text-align: center; font-weight: 700; margin: 3px 0; font-size: 18px; }
+  .sales-slip .section-title { display: block; text-align: center; font-weight: 700; margin: 3px 0; font-size: 12px; }
   .sales-slip table { width: 100%; max-width: 100%; border-collapse: collapse; }
   .sales-slip th, .sales-slip td { vertical-align: top; padding: 0; }
   .sales-slip .num { text-align: right; white-space: nowrap; }
-  .sales-slip .tax-table { font-size: 15px; line-height: 1.2; }
+  .sales-slip .tax-table { font-size: 11px; line-height: 1.2; }
   .sales-slip .tax-table th, .sales-slip .tax-table td { padding: 0; }
   .sales-slip .tax-table th { text-align: left; font-weight: 700; }
   .sales-slip .tax-table th.num, .sales-slip .tax-table td.num { text-align: right; }
-  .sales-slip .tax-table .tax-split td { padding: 0 0 2px; font-size: 15px; }
+  .sales-slip .tax-table .tax-split td { padding: 0 0 2px; font-size: 11px; }
   .sales-slip .tax-table tfoot td { font-weight: 700; padding-top: 1px; }
   .sales-slip hr { border: 0; border-top: 2px dashed #000; margin: 3px 0; }
-  .sales-slip .grand { font-size: 28px; font-weight: 700; margin-top: 1px; line-height: 1.15; }
-  .sales-slip .gst-note { display: block; text-align: center; margin: 1px 0; font-size: 16px; }
+  .sales-slip .grand { font-size: 16px; font-weight: 700; margin-top: 1px; line-height: 1.15; }
+  .sales-slip .gst-note { display: block; text-align: center; margin: 1px 0; font-size: 12px; }
   .sales-slip .paid { font-weight: 700; }
-  .sales-slip .thanks { display: block; text-align: center; margin: 3px 0 0; font-size: 16px; }
+  .sales-slip .thanks { display: block; text-align: center; margin: 3px 0 0; font-size: 12px; }
   @media print {
     @page { margin: 0; }
     html, body, .sales-slip-page, .sales-slip-bare, .sales-slip, .sales-slip * {
