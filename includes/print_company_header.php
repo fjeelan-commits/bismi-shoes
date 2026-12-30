@@ -59,7 +59,7 @@ if ($printCompanyVariant === "slip") {
         }
     }
 ?>
-          <img class="<?php echo $printLogoClass; ?>" src="<?php echo print_company_h(BASE_URL . "assets/img/state_of_joy.jpg"); ?>" alt="<?php echo print_company_h($printCompanyName); ?>">
+          <img class="<?php echo $printLogoClass; ?>" src="<?php echo print_company_h(BASE_URL . "assets/img/state_of_joy_slip.png"); ?>" alt="<?php echo print_company_h($printCompanyName); ?>">
           <p class="company-print-name"><?php echo print_company_h($printCompanyName); ?></p>
           <?php if ($company) { ?>
             <?php foreach (array("address1", "address2", "address3") as $addressKey) { ?>
@@ -110,8 +110,8 @@ if ($printCompanyVariant === "slip") {
     margin: 0 auto 4px;
   }
   .company-short-name { font-size: 1.05rem; font-weight: 500; margin: 0.15rem 0 0.2rem; }
-  .company-print-name { font-size: 13px; font-weight: 700; margin: 2px 0; }
-  .pos-invoice-title { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; margin: 4px 0 0; }
+  .company-print-name { font-size: 14px; font-weight: 700; margin: 2px 0; }
+  .pos-invoice-title { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; margin: 4px 0 0; }
   @media print {
     .company-print-logo {
       -webkit-print-color-adjust: exact;

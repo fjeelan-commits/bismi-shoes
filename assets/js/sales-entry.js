@@ -650,11 +650,13 @@ if (
     var frame = document.createElement("iframe");
     frame.setAttribute("aria-hidden", "true");
     frame.style.position = "fixed";
-    frame.style.left = "-10000px";
+    frame.style.left = "0";
     frame.style.top = "0";
-    frame.style.width = "420px";
-    frame.style.height = "800px";
+    frame.style.width = "0";
+    frame.style.height = "0";
     frame.style.border = "0";
+    frame.style.opacity = "0";
+    frame.style.pointerEvents = "none";
     frame.src = cfg.printUrl + "?id=" + encodeURIComponent(cfg.printId) + "&autoprint=1&bare=1";
     document.body.appendChild(frame);
     if (window.history && window.history.replaceState) {
