@@ -647,6 +647,6 @@ if (
   }
 
   if (cfg.printId) {
-    window.location.href = cfg.printUrl + "?id=" + encodeURIComponent(cfg.printId) + "&autoprint=1&bare=1";
+    window.location.href = cfg.printUrl + "?id=" + encodeURIComponent(cfg.printId) + "&back=entry";
   }
 })();

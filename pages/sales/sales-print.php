@@ -3,7 +3,19 @@ include("../../config/config.php");
 include(DIR_URL . "database/dbConnection.php");
 include(DIR_URL . "includes/sales_lib.php");
 include(DIR_URL . "includes/report_lib.php");
-purchase_require_login();
+include(DIR_URL . "includes/sales_print_lib.php");
+
+$printToken = isset($_GET["print_token"]) ? (string) $_GET["print_token"] : "";
+$printTokenId = $printToken !== "" ? sales_print_token_bill($printToken) : 0;
+if ($printTokenId > 0) {
+    $_GET["id"] = (string) $printTokenId;
+} else {
+    purchase_require_login();
+    if (isset($_GET["autoprint"]) && $_GET["autoprint"] === "1" && isset($_GET["id"])) {
+        header("Location: sales-print-direct.php?id=" . (int) $_GET["id"] . "&back=entry");
+        exit;
+    }
+}
 
 $salesId = isset($_GET["id"]) ? (int) $_GET["id"] : 0;
 $bill = $salesId > 0 ? sales_fetch($con, $salesId) : null;
@@ -14,6 +26,11 @@ if ($companyResult) {
 }
 $autoprint = isset($_GET["autoprint"]) && $_GET["autoprint"] === "1";
 $bare = isset($_GET["bare"]) && $_GET["bare"] === "1";
+$printFail = isset($_GET["printfail"]) && $_GET["printfail"] === "1";
+if ($printTokenId > 0) {
+    $bare = true;
+    $autoprint = false;
+}
 $printStateCode = "";
 if ($company) {
     $printStateCode = report_state_code(
@@ -136,7 +153,18 @@ if ($bare) {
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title></title>
-  <style>@page { size: 80mm auto; margin: 0; }</style>
+  <style>
+    @page {
+      size: 80mm 160mm;
+      margin: 0;
+      @top-left { content: ""; }
+      @top-center { content: ""; }
+      @top-right { content: ""; }
+      @bottom-left { content: ""; }
+      @bottom-center { content: ""; }
+      @bottom-right { content: ""; }
+    }
+  </style>
 </head>
 <body class="sales-slip-bare">
 <?php
@@ -153,9 +181,14 @@ if ($bare) {
       <div class="alert alert-danger">Sales bill was not found.</div>
       <a class="btn btn-secondary no-print" href="sales-list.php">Back</a>
     <?php } else { ?>
-      <?php if (!$autoprint) { ?>
+      <?php if (!$autoprint && $printTokenId <= 0) { ?>
         <div class="no-print sales-slip-actions mb-3 text-center">
-          <button type="button" class="btn btn-primary" onclick="salesSlipPrint()">Print</button>
+          <?php if ($printFail) { ?>
+            <div class="alert alert-warning">Direct printer output failed. You can try Print again.</div>
+            <button type="button" class="btn btn-primary" onclick="salesSlipPrint()">Print</button>
+          <?php } else { ?>
+            <button type="button" class="btn btn-primary" onclick="window.location.href='sales-print-direct.php?id=<?php echo (int) $salesId; ?>&back=list'">Print</button>
+          <?php } ?>
           <a class="btn btn-secondary" href="sales-list.php">Back</a>
         </div>
       <?php } ?>
@@ -379,7 +412,16 @@ if ($bare) {
   .sales-slip .paid { font-weight: 700; }
   .sales-slip .thanks { display: block; text-align: center; margin: 3px 0 0; font-size: 12px; }
   @media print {
-    @page { size: 80mm auto; margin: 0; }
+    @page {
+      size: 80mm 160mm;
+      margin: 0;
+      @top-left { content: ""; }
+      @top-center { content: ""; }
+      @top-right { content: ""; }
+      @bottom-left { content: ""; }
+      @bottom-center { content: ""; }
+      @bottom-right { content: ""; }
+    }
     html, body, .sales-slip-page, .sales-slip-bare, .sales-slip, .sales-slip * {
       color: #000 !important;
       background: #fff !important;
@@ -405,7 +447,7 @@ if ($bare) {
       return;
     }
     document.title = "";
-    var heightMm = Math.ceil(slip.getBoundingClientRect().height * 25.4 / 96) + 1;
+    var heightMm = Math.ceil(slip.getBoundingClientRect().height * 25.4 / 96) + 4;
     if (heightMm < 40) {
       heightMm = 40;
     }
@@ -415,7 +457,9 @@ if ($bare) {
       style.id = "receipt-page-size";
     }
     document.documentElement.appendChild(style);
-    style.textContent = "@page { size: 80mm " + heightMm + "mm; margin: 0; }"
+    style.textContent = "@page { size: 80mm " + heightMm + "mm; margin: 0;"
+      + " @top-left { content: ''; } @top-center { content: ''; } @top-right { content: ''; }"
+      + " @bottom-left { content: ''; } @bottom-center { content: ''; } @bottom-right { content: ''; } }"
       + "@media print { html, body { height: " + heightMm + "mm !important; max-height: " + heightMm + "mm !important; overflow: hidden !important; } }";
   }
 

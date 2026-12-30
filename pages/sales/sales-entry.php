@@ -383,7 +383,7 @@ include(DIR_URL . "includes/sidebar.php");
 window.SALES_ENTRY = <?php echo json_encode(array(
     "pictureBase" => BASE_URL . "uploads/items/",
     "lookupUrl" => BASE_URL . "pages/sales/lookup.php",
-    "printUrl" => BASE_URL . "pages/sales/sales-print.php",
+    "printUrl" => BASE_URL . "pages/sales/sales-print-direct.php",
     "printId" => $printId,
     "customerForm" => BASE_URL . "pages/masters/customer-master.php?popup=1",
     "salesmanForm" => BASE_URL . "pages/masters/salesman-master.php?popup=1",
