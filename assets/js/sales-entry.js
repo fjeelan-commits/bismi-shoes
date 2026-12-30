@@ -162,9 +162,21 @@
     return customer === normState(cfg.shopState);
   }
 
-  function taxRate(name) {
-    var match = String(name || "").match(/(\d+(?:\.\d+)?)/);
-    return match ? parseFloat(match[1]) : 0;
+  function footwearSlab(pairInclusive) {
+    var inclusive = money(pairInclusive);
+    var taxableAt5 = money(inclusive / 1.05);
+    if (taxableAt5 <= 2500) {
+      return { rate: 5, name: "G5" };
+    }
+    return { rate: 18, name: "G18" };
+  }
+
+  function pairInclusive(lineNet, qty) {
+    var qtyValue = money(qty);
+    if (qtyValue <= 0) {
+      return 0;
+    }
+    return money(money(lineNet) / qtyValue);
   }
 
   function splitTax(inclusive, rate, local) {
@@ -257,7 +269,9 @@
         continue;
       }
       var net = money(lines[n].amount - shares[n]);
-      var tax = splitTax(net, taxRate(valueOf(row, ".js-tax")), local);
+      var slab = footwearSlab(pairInclusive(net, valueOf(row, ".js-qty")));
+      var tax = splitTax(net, slab.rate, local);
+      row.querySelector(".js-tax").value = slab.name;
       setText(row, ".js-share", moneyText(shares[n]));
       setText(row, ".js-taxable", moneyText(tax.taxable));
       setText(row, ".js-cgst", moneyText(tax.cgst));

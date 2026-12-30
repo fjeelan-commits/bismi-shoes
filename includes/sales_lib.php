@@ -6,11 +6,23 @@ function sales_h($value) {
     return purchase_h($value);
 }
 
-function sales_tax_rate($taxName) {
-    if (preg_match("/(\d+(?:\.\d+)?)/", (string) $taxName, $match)) {
-        return (float) $match[1];
+// Footwear GST uses the pair's tax-inclusive sale value after discount, not MRP.
+// 5% applies when that pair value is Rs 2,500 or less before GST (Rs 2,625 inclusive).
+function sales_footwear_slab($pairInclusive) {
+    $inclusive = (float) purchase_money($pairInclusive);
+    $taxableAt5 = round($inclusive / 1.05, 2);
+    if ($taxableAt5 <= 2500) {
+        return array("tax_rate" => 5.0, "tax_name" => "G5");
     }
-    return 0.0;
+    return array("tax_rate" => 18.0, "tax_name" => "G18");
+}
+
+function sales_pair_inclusive($lineNet, $qty) {
+    $qtyValue = (float) $qty;
+    if ($qtyValue <= 0) {
+        return "0.00";
+    }
+    return purchase_money((float) $lineNet / $qtyValue);
 }
 
 function sales_norm_state($state) {
@@ -171,14 +183,13 @@ function sales_allocate($lines, $discountAmount) {
     return $shares;
 }
 
-function sales_shows_cost_tax($line, $cost, $taxName) {
+function sales_shows_cost($line, $cost) {
     $shownCost = isset($line["land_cost"]) && is_scalar($line["land_cost"]) ? trim((string) $line["land_cost"]) : "";
-    $shownTax = isset($line["tax"]) && is_scalar($line["tax"]) ? trim((string) $line["tax"]) : "";
-    return $shownCost !== "" && purchase_money($shownCost) === purchase_money($cost) && $shownTax === trim((string) $taxName);
+    return $shownCost !== "" && purchase_money($shownCost) === purchase_money($cost);
 }
 
 // Pairs submitted lines with the lines already saved on the bill, keyed by submitted index.
-// The cost and tax shown on screen only choose between saved lines; they are never trusted as values.
+// The cost shown on screen only chooses between saved lines; it is never trusted as a value.
 function sales_match_saved_lines($con, $salesId, $rawLines, $lineType) {
     $salesId = (int) $salesId;
     $matched = array();
@@ -186,10 +197,9 @@ function sales_match_saved_lines($con, $salesId, $rawLines, $lineType) {
         return $matched;
     }
     $stmt = $con->prepare(
-        "SELECT sl.item_id, sl.land_cost, sl.tax_name, sl.tax_rate, im.cost AS master_cost, t.name AS master_tax
+        "SELECT sl.item_id, sl.land_cost, sl.tax_name, sl.tax_rate, im.cost AS master_cost
         FROM sales_lines sl
         JOIN item_master im ON im.id = sl.item_id
-        JOIN tax_master t ON t.id = im.tax_id
         WHERE sl.sales_id = ? AND sl.line_type = ?
         ORDER BY sl.sno"
     );
@@ -206,11 +216,11 @@ function sales_match_saved_lines($con, $salesId, $rawLines, $lineType) {
                 if ((int) $row["item_id"] !== $itemId) {
                     continue;
                 }
-                if ($exact && !sales_shows_cost_tax($line, $row["land_cost"], $row["tax_name"])) {
+                if ($exact && !sales_shows_cost($line, $row["land_cost"])) {
                     continue;
                 }
-                // A line freshly picked from the lookup shows the current master values.
-                if (!$exact && sales_shows_cost_tax($line, $row["master_cost"], $row["master_tax"])) {
+                // A line freshly picked from the lookup shows the current master cost.
+                if (!$exact && sales_shows_cost($line, $row["master_cost"])) {
                     break;
                 }
                 $matched[$index] = $row;
@@ -251,12 +261,7 @@ function sales_price_lines($con, $rawLines, $lineType, $local, $salesId = 0) {
         if ($qty === null || (float) $qty <= 0) {
             return array("ok" => false, "error" => $label . ": quantity is required");
         }
-        $stmt = $con->prepare(
-            "SELECT im.id, im.cost, t.name AS tax_name
-            FROM item_master im
-            JOIN tax_master t ON t.id = im.tax_id
-            WHERE im.id = ?"
-        );
+        $stmt = $con->prepare("SELECT im.id, im.cost FROM item_master im WHERE im.id = ?");
         $stmt->bind_param("i", $itemId);
         $stmt->execute();
         $item = $stmt->get_result()->fetch_assoc();
@@ -264,12 +269,8 @@ function sales_price_lines($con, $rawLines, $lineType, $local, $salesId = 0) {
             return array("ok" => false, "error" => $label . ": item was not found");
         }
         $land = purchase_money($item["cost"]);
-        $taxName = $item["tax_name"];
-        $taxRate = sales_tax_rate($item["tax_name"]);
         if (isset($savedLines[$index])) {
             $land = purchase_money($savedLines[$index]["land_cost"]);
-            $taxName = $savedLines[$index]["tax_name"];
-            $taxRate = (float) $savedLines[$index]["tax_rate"];
         }
         $amount = purchase_money((float) $selling * (float) $qty);
         $profitAmount = purchase_money(((float) $selling - (float) $land) * (float) $qty);
@@ -284,8 +285,8 @@ function sales_price_lines($con, $rawLines, $lineType, $local, $salesId = 0) {
             "land_cost" => $land,
             "qty" => $qty,
             "amount" => $amount,
-            "tax_name" => $taxName,
-            "tax_rate_number" => $taxRate,
+            "tax_name" => "",
+            "tax_rate_number" => 0.0,
             "profit_amount" => $profitAmount,
             "profit_percent" => $profitPercent,
         );
@@ -319,10 +320,13 @@ function sales_finish_side($lines, $discountPercent, $others, $local) {
     foreach ($lines as $index => $line) {
         $share = purchase_money($shares[$index]);
         $net = purchase_money((float) $line["amount"] - (float) $share);
-        $tax = sales_split_inclusive($net, $line["tax_rate_number"], $local);
+        $slab = sales_footwear_slab(sales_pair_inclusive($net, $line["qty"]));
+        $tax = sales_split_inclusive($net, $slab["tax_rate"], $local);
         $lines[$index]["discount_share"] = $share;
         $lines[$index]["taxable"] = $tax["taxable"];
+        $lines[$index]["tax_name"] = $slab["tax_name"];
         $lines[$index]["tax_rate"] = $tax["tax_rate"];
+        $lines[$index]["tax_rate_number"] = $slab["tax_rate"];
         $lines[$index]["igst"] = $tax["igst"];
         $lines[$index]["cgst"] = $tax["cgst"];
         $lines[$index]["sgst"] = $tax["sgst"];
