@@ -85,7 +85,9 @@ $printDoc.add_PrintPage({
     param($sender, $e)
     $e.Graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
     $e.Graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
-    $e.Graphics.DrawImage($bitmap, 0, 0, $e.PageBounds.Width, $e.PageBounds.Height)
+    $destX = -[float]$e.PageSettings.HardMarginX
+    $destY = -[float]$e.PageSettings.HardMarginY
+    $e.Graphics.DrawImage($bitmap, $destX, $destY, $e.PageBounds.Width, $e.PageBounds.Height)
     $e.HasMorePages = $false
 })
 
