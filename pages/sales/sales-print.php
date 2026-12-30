@@ -2,6 +2,7 @@
 include("../../config/config.php");
 include(DIR_URL . "database/dbConnection.php");
 include(DIR_URL . "includes/sales_lib.php");
+include(DIR_URL . "includes/report_lib.php");
 purchase_require_login();
 
 $salesId = isset($_GET["id"]) ? (int) $_GET["id"] : 0;
@@ -12,17 +13,100 @@ if ($companyResult) {
     $company = $companyResult->fetch_assoc();
 }
 $autoprint = isset($_GET["autoprint"]) && $_GET["autoprint"] === "1";
+$bare = isset($_GET["bare"]) && $_GET["bare"] === "1";
+$printStateCode = "";
+if ($company) {
+    $printStateCode = report_state_code(
+        isset($company["state"]) ? $company["state"] : "",
+        isset($company["gst"]) ? $company["gst"] : ""
+    );
+}
+
+function sales_slip_inr($value) {
+    $normalized = number_format((float) $value, 2, ".", "");
+    $negative = false;
+    if ($normalized !== "" && $normalized[0] === "-") {
+        $negative = true;
+        $normalized = substr($normalized, 1);
+    }
+    $parts = explode(".", $normalized);
+    $int = $parts[0];
+    $dec = isset($parts[1]) ? $parts[1] : "00";
+    $len = strlen($int);
+    if ($len > 3) {
+        $last3 = substr($int, -3);
+        $rest = substr($int, 0, -3);
+        $rest = preg_replace("/\B(?=(\d{2})+(?!\d))/", ",", $rest);
+        $int = $rest . "," . $last3;
+    }
+    return ($negative ? "-" : "") . $int . "." . $dec;
+}
+
+function sales_slip_qty($value) {
+    $number = (float) $value;
+    if (abs($number - round($number)) < 0.001) {
+        return (string) (int) round($number);
+    }
+    return number_format($number, 2, ".", "");
+}
+
+function sales_slip_item_name($line) {
+    $parts = array();
+    foreach (array("brand", "article", "size") as $key) {
+        $value = isset($line[$key]) ? trim((string) $line[$key]) : "";
+        if ($value !== "") {
+            $parts[] = $value;
+        }
+    }
+    if (count($parts) === 0) {
+        return isset($line["description"]) ? trim((string) $line["description"]) : "";
+    }
+    return implode(" ", $parts);
+}
+
+function sales_slip_when($bill) {
+    $stamp = "";
+    if (!empty($bill["crt_date"])) {
+        $stamp = $bill["crt_date"];
+    } elseif (!empty($bill["bill_date"])) {
+        $stamp = $bill["bill_date"];
+    }
+    $time = $stamp !== "" ? strtotime($stamp) : false;
+    if ($time === false) {
+        return "";
+    }
+    return date("d M Y, g:i a", $time);
+}
+
+function sales_slip_rate($value) {
+    $rate = (float) $value;
+    if (abs($rate - round($rate)) < 0.001) {
+        return (string) (int) round($rate);
+    }
+    return rtrim(rtrim(number_format($rate, 2, ".", ""), "0"), ".");
+}
 
 $taxRows = array();
+$useIgst = false;
+$taxableTotal = 0.0;
+$cgstTotal = 0.0;
+$sgstTotal = 0.0;
+$igstTotal = 0.0;
+$paidTotal = 0.0;
 if ($bill) {
+    $useIgst = empty($bill["local_gst"]);
     $signed = array_merge($bill["sales"], $bill["returns"]);
     foreach ($signed as $line) {
         $sign = $line["line_type"] === "return" ? -1 : 1;
-        $key = $line["tax_name"] . "|" . $line["tax_rate"];
+        $hsn = trim((string) $line["hsn"]);
+        $rate = (float) $line["tax_rate"];
+        $key = $hsn . "|" . number_format($rate, 2, ".", "");
         if (!isset($taxRows[$key])) {
+            $half = $rate / 2;
             $taxRows[$key] = array(
-                "tax_name" => $line["tax_name"],
-                "tax_rate" => $line["tax_rate"],
+                "hsn" => $hsn,
+                "tax_rate" => $rate,
+                "half_rate" => $half,
                 "taxable" => 0.0,
                 "cgst" => 0.0,
                 "sgst" => 0.0,
@@ -33,28 +117,48 @@ if ($bill) {
         $taxRows[$key]["cgst"] += $sign * (float) $line["cgst"];
         $taxRows[$key]["sgst"] += $sign * (float) $line["sgst"];
         $taxRows[$key]["igst"] += $sign * (float) $line["igst"];
+        $taxableTotal += $sign * (float) $line["taxable"];
+        $cgstTotal += $sign * (float) $line["cgst"];
+        $sgstTotal += $sign * (float) $line["sgst"];
+        $igstTotal += $sign * (float) $line["igst"];
+        if ((float) $line["igst"] != 0.0) {
+            $useIgst = true;
+        }
     }
+    $paidTotal = (float) $bill["payments"]["cash"] + (float) $bill["payments"]["card"] + (float) $bill["payments"]["upi"];
 }
 
-function sales_slip_money($value) {
-    return number_format((float) $value, 2, ".", "");
-}
-
-include(DIR_URL . "includes/header.php");
-include(DIR_URL . "includes/navbar.php");
-include(DIR_URL . "includes/sidebar.php");
+if ($bare) {
 ?>
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>POS Invoice</title>
+</head>
+<body class="sales-slip-bare">
+<?php
+} else {
+    include(DIR_URL . "includes/header.php");
+    include(DIR_URL . "includes/navbar.php");
+    include(DIR_URL . "includes/sidebar.php");
+?>
 <main id="main" class="main sales-slip-page">
   <section class="section">
+<?php } ?>
     <?php if (!$bill) { ?>
       <div class="alert alert-danger">Sales bill was not found.</div>
-      <a class="btn btn-secondary no-print" href="sales-list.php">Back</a>
+      <?php if (!$bare) { ?>
+        <a class="btn btn-secondary no-print" href="sales-list.php">Back</a>
+      <?php } ?>
     <?php } else { ?>
-      <div class="no-print mb-3 text-center">
-        <button type="button" class="btn btn-primary" onclick="window.print()">Print</button>
-        <a class="btn btn-secondary" href="sales-list.php">Back</a>
-      </div>
+      <?php if (!$bare) { ?>
+        <div class="no-print mb-3 text-center">
+          <button type="button" class="btn btn-primary" onclick="window.print()">Print</button>
+          <a class="btn btn-secondary" href="sales-list.php">Back</a>
+        </div>
+      <?php } ?>
       <article class="sales-slip">
         <header class="text-center">
           <?php
@@ -63,118 +167,160 @@ include(DIR_URL . "includes/sidebar.php");
           ?>
         </header>
         <hr>
-        <p><span>Bill No</span><strong><?php echo sales_h($bill["bill_no"]); ?></strong></p>
-        <p><span>Date</span><strong><?php echo sales_h(date("d-m-Y", strtotime($bill["bill_date"]))); ?></strong></p>
+        <p><span>Bill</span><strong><?php echo sales_h($bill["bill_no"]); ?></strong></p>
+        <p><span>Date</span><strong><?php echo sales_h(sales_slip_when($bill)); ?></strong></p>
+        <p><span>Salesperson</span><strong><?php echo sales_h($bill["salesman_name"]); ?></strong></p>
         <p><span>Customer</span><strong><?php echo sales_h($bill["customer_name"]); ?></strong></p>
         <?php if (trim((string) $bill["customer_gst"]) !== "") { ?>
-          <p><span>Cust GST</span><strong><?php echo sales_h($bill["customer_gst"]); ?></strong></p>
+          <p><span>Cust GSTIN</span><strong><?php echo sales_h($bill["customer_gst"]); ?></strong></p>
         <?php } ?>
-        <p><span>Salesman</span><strong><?php echo sales_h($bill["salesman_name"]); ?></strong></p>
         <hr>
         <?php
           $sections = array(
-            array("title" => "B I L L", "lines" => $bill["sales"]),
+            array("title" => "", "lines" => $bill["sales"]),
             array("title" => "Sales Return", "lines" => $bill["returns"]),
           );
           foreach ($sections as $section) {
             if (count($section["lines"]) === 0) {
                 continue;
             }
+            if ($section["title"] !== "") {
         ?>
-          <h2 style="font-weight:bold"><?php echo sales_h($section["title"]); ?></h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th class="num">Qty</th>
-                <th class="num">Rate</th>
-                <th class="num">Amt</th>
-              </tr>
-            </thead>
-            <tbody>
-              <?php $qty_gross = 0; foreach ($section["lines"] as $line) { ?>
-                <tr>
-                  <td>
-                    <?php echo sales_h($line["description"]); ?>
-                    <div class="muted">HSN 
-                      <?php 
-                      echo sales_h($line["hsn"]);
-                       ?> <?php 
-                      //  echo sales_h($line["tax_name"]);
-                        ?>
-                    </div>
-                  </td>
-                  <td class="num"><?php echo number_format((int) sales_slip_money($line["qty"]));?>
-                    <?php
-                      $qty_gross+=$line["qty"]; 
-                    //  echo sales_h(sales_slip_money($line["qty"]));
-                     ?>
-                  </td>
-                  <td class="num"><?php echo number_format((float)sales_h($line["selling_price"]),0,'.',''); ?></td>
-                  <td class="num"><?php echo number_format((float)sales_h($line["amount"]),0,'.',''); ?></td>
-                </tr>
-              <?php } ?>
-              
-            </tbody>
-          </table>
+          <p class="section-title"><?php echo sales_h($section["title"]); ?></p>
+        <?php
+            }
+            foreach ($section["lines"] as $line) {
+        ?>
+          <div class="item-line">
+            <div class="item-name"><?php echo sales_h(sales_slip_item_name($line)); ?></div>
+            <p>
+              <span><?php echo sales_h(sales_slip_qty($line["qty"])); ?> x <?php echo sales_h(sales_slip_inr($line["selling_price"])); ?></span>
+              <strong><?php echo sales_h(sales_slip_inr($line["amount"])); ?></strong>
+            </p>
+          </div>
+        <?php
+            }
+          }
+        ?>
+        <?php if ((float) $bill["sale_discount_amount"] != 0.0) { ?>
+          <p><span>Discount <?php echo sales_h(sales_slip_rate($bill["sale_discount_percent"])); ?>%</span><strong><?php echo sales_h(sales_slip_inr($bill["sale_discount_amount"])); ?></strong></p>
         <?php } ?>
-        <hr>
-        <p style="display:flex; align-items:center;">
-    <span>Sale total</span>
-    <strong style="margin-left:auto;">
-        <span>
-            <?php echo $qty_gross; ?>
-        </span>
-        <?php echo sales_h($bill["sale_gross"]); ?>
-    </strong>
-</p>
-        <!-- <p><span>Sale total</span><strong><span><?php echo $qty_gross; ?></span><?php echo sales_h($bill["sale_gross"]); ?></strong></p> -->
-        <p><span>Discount <?php echo sales_h($bill["sale_discount_percent"]); ?>%</span><strong><?php echo sales_h($bill["sale_discount_amount"]); ?></strong></p>
-        <p><span>Others</span><strong><?php echo sales_h($bill["sale_others"]); ?></strong></p>
-        <p><span>Sales amount</span><strong><?php echo sales_h($bill["sale_amount"]); ?></strong></p>
+        <?php if ((float) $bill["sale_others"] != 0.0) { ?>
+          <p><span>Others</span><strong><?php echo sales_h(sales_slip_inr($bill["sale_others"])); ?></strong></p>
+        <?php } ?>
+        <?php if ((float) $bill["return_discount_amount"] != 0.0) { ?>
+          <p><span>Return discount</span><strong><?php echo sales_h(sales_slip_inr($bill["return_discount_amount"])); ?></strong></p>
+        <?php } ?>
+        <?php if ((float) $bill["return_others"] != 0.0) { ?>
+          <p><span>Return others</span><strong><?php echo sales_h(sales_slip_inr($bill["return_others"])); ?></strong></p>
+        <?php } ?>
         <?php if ((float) $bill["return_amount"] != 0.0 || count($bill["returns"]) > 0) { ?>
-          <p><span>Return amount</span><strong><?php echo sales_h($bill["return_amount"]); ?></strong></p>
+          <p><span>Return amount</span><strong><?php echo sales_h(sales_slip_inr($bill["return_amount"])); ?></strong></p>
         <?php } ?>
-        <p class="grand" style="font-weight:bolder;font-size:x-large"><span>Nett :</span><strong><?php echo sales_h($bill["bill_amount"]); ?></strong></p>
         <hr>
-        <h2>Tax</h2>
-        <table>
+        <p class="grand"><span>TOTAL</span><strong><?php echo sales_h(sales_slip_inr($bill["bill_amount"])); ?></strong></p>
+        <p class="gst-note">Prices include GST</p>
+        <hr>
+        <?php
+          $payLabels = array("cash" => "Cash", "card" => "Card", "upi" => "UPI");
+          $shownPay = 0;
+          foreach ($payLabels as $mode => $label) {
+            if ((float) $bill["payments"][$mode] == 0.0) {
+                continue;
+            }
+            $shownPay++;
+        ?>
+          <p><span><?php echo sales_h($label); ?></span><strong><?php echo sales_h(sales_slip_inr($bill["payments"][$mode])); ?></strong></p>
+        <?php
+          }
+          if ($shownPay === 0) {
+        ?>
+          <p><span>Cash</span><strong><?php echo sales_h(sales_slip_inr(0)); ?></strong></p>
+        <?php } ?>
+        <p class="paid"><span>Total paid</span><strong><?php echo sales_h(sales_slip_inr($paidTotal)); ?></strong></p>
+        <hr>
+        <table class="tax-table">
           <thead>
-            <tr>
-              <th>GST</th>
-              <th class="num">Taxable</th>
-              <th class="num">CGST</th>
-              <th class="num">SGST</th>
-              <th class="num">IGST</th>
-            </tr>
+            <?php if ($useIgst) { ?>
+              <tr>
+                <th>HSN</th>
+                <th class="num">Taxable<br>Value</th>
+                <th class="num">IGST<br>Rate</th>
+                <th class="num">IGST<br>Amount</th>
+                <th class="num">Total<br>Tax</th>
+              </tr>
+            <?php } else { ?>
+              <tr>
+                <th rowspan="2">HSN</th>
+                <th>Taxable</th>
+                <th colspan="2">CGST</th>
+                <th colspan="2">SGST</th>
+                <th>Total</th>
+              </tr>
+              <tr>
+                <th class="num">Value</th>
+                <th class="num">Rate</th>
+                <th class="num">Amount</th>
+                <th class="num">Rate</th>
+                <th class="num">Amount</th>
+                <th class="num">Tax</th>
+              </tr>
+            <?php } ?>
           </thead>
           <tbody>
             <?php if (count($taxRows) === 0) { ?>
-              <tr><td colspan="5">No tax</td></tr>
-            <?php } else { foreach ($taxRows as $tax) { ?>
+              <tr><td colspan="<?php echo $useIgst ? 5 : 7; ?>">No tax</td></tr>
+            <?php } else { foreach ($taxRows as $tax) {
+                $lineTax = $useIgst ? (float) $tax["igst"] : ((float) $tax["cgst"] + (float) $tax["sgst"]);
+            ?>
               <tr>
-                <td><?php echo sales_h($tax["tax_name"]); ?></td>
-                <td class="num"><?php echo sales_h(sales_slip_money($tax["taxable"])); ?></td>
-                <td class="num"><?php echo sales_h(sales_slip_money($tax["cgst"])); ?></td>
-                <td class="num"><?php echo sales_h(sales_slip_money($tax["sgst"])); ?></td>
-                <td class="num"><?php echo sales_h(sales_slip_money($tax["igst"])); ?></td>
+                <td><?php echo sales_h($tax["hsn"]); ?></td>
+                <td class="num"><?php echo sales_h(sales_slip_inr($tax["taxable"])); ?></td>
+                <?php if ($useIgst) { ?>
+                  <td class="num"><?php echo sales_h(sales_slip_rate($tax["tax_rate"])); ?>%</td>
+                  <td class="num"><?php echo sales_h(sales_slip_inr($tax["igst"])); ?></td>
+                <?php } else { ?>
+                  <td class="num"><?php echo sales_h(sales_slip_rate($tax["half_rate"])); ?>%</td>
+                  <td class="num"><?php echo sales_h(sales_slip_inr($tax["cgst"])); ?></td>
+                  <td class="num"><?php echo sales_h(sales_slip_rate($tax["half_rate"])); ?>%</td>
+                  <td class="num"><?php echo sales_h(sales_slip_inr($tax["sgst"])); ?></td>
+                <?php } ?>
+                <td class="num"><?php echo sales_h(sales_slip_inr($lineTax)); ?></td>
               </tr>
             <?php } } ?>
           </tbody>
+          <?php if (count($taxRows) > 0) { ?>
+            <tfoot>
+              <tr>
+                <td>Total</td>
+                <td class="num"><?php echo sales_h(sales_slip_inr($taxableTotal)); ?></td>
+                <?php if ($useIgst) { ?>
+                  <td></td>
+                  <td class="num"><?php echo sales_h(sales_slip_inr($igstTotal)); ?></td>
+                  <td class="num"><?php echo sales_h(sales_slip_inr($igstTotal)); ?></td>
+                <?php } else { ?>
+                  <td></td>
+                  <td class="num"><?php echo sales_h(sales_slip_inr($cgstTotal)); ?></td>
+                  <td></td>
+                  <td class="num"><?php echo sales_h(sales_slip_inr($sgstTotal)); ?></td>
+                  <td class="num"><?php echo sales_h(sales_slip_inr($cgstTotal + $sgstTotal)); ?></td>
+                <?php } ?>
+              </tr>
+            </tfoot>
+          <?php } ?>
         </table>
         <hr>
-        <h2>Receipt</h2>
-        <p><span>Cash</span><strong><?php echo sales_h($bill["payments"]["cash"]); ?></strong></p>
-        <p><span>Card</span><strong><?php echo sales_h($bill["payments"]["card"]); ?></strong></p>
-        <p><span>UPI</span><strong><?php echo sales_h($bill["payments"]["upi"]); ?></strong></p>
-        <p class="thanks">Thank you</p>
+        <p class="thanks">Thank you for shopping with us!</p>
       </article>
     <?php } ?>
+<?php if (!$bare) { ?>
   </section>
 </main>
+<?php } ?>
 
 <style>
-  .sales-slip-page { background: #fff; }
+  .sales-slip-page, .sales-slip-bare { background: #fff; }
+  .sales-slip-bare { margin: 0; padding: 8px 0; }
   .sales-slip {
     width: 72mm;
     margin: 0 auto;
@@ -183,24 +329,32 @@ include(DIR_URL . "includes/sidebar.php");
     font-size: 12px;
     line-height: 1.35;
   }
-  .sales-slip h1 { font-size: 16px; margin: 0 0 2px; }
-  .sales-slip .company-print-name { font-size: 16px; }
-  .sales-slip .company-short-name { font-size: 12px; font-weight: 600; display: block; text-align: center; margin: 0 0 4px; }
-  .sales-slip h2 { font-size: 12px; margin: 6px 0; text-align: center; }
-  .sales-slip p { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
   .sales-slip header p { display: block; text-align: center; margin: 0; }
+  .sales-slip .company-print-name { font-size: 13px; font-weight: 700; }
+  .sales-slip .pos-invoice-title { font-weight: 700; margin-top: 4px; }
+  .sales-slip p { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
+  .sales-slip .item-line { margin: 4px 0; }
+  .sales-slip .item-name { margin: 0; }
+  .sales-slip .item-line p span { padding-left: 12px; }
+  .sales-slip .section-title { display: block; text-align: center; font-weight: 700; margin: 6px 0; }
   .sales-slip table { width: 100%; border-collapse: collapse; }
-  .sales-slip th, .sales-slip td { vertical-align: top; padding: 2px 0; }
+  .sales-slip th, .sales-slip td { vertical-align: top; padding: 1px 0; }
   .sales-slip .num { text-align: right; white-space: nowrap; }
-  .sales-slip .muted { font-size: 10px; }
+  .sales-slip .tax-table { font-size: 9px; line-height: 1.25; }
+  .sales-slip .tax-table th { text-align: center; font-weight: 700; }
+  .sales-slip .tax-table th.num, .sales-slip .tax-table td.num { text-align: right; }
+  .sales-slip .tax-table tfoot td { font-weight: 700; padding-top: 2px; }
   .sales-slip hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
-  .sales-slip .grand { font-size: 14px; margin-top: 4px; }
+  .sales-slip .grand { font-size: 16px; font-weight: 700; margin-top: 2px; }
+  .sales-slip .gst-note { display: block; text-align: center; margin: 2px 0; }
+  .sales-slip .paid { font-weight: 700; }
   .sales-slip .thanks { display: block; text-align: center; margin-top: 8px; }
   @media print {
     @page { size: 80mm auto; margin: 2mm; }
     #header, #sidebar, #footer, .no-print, .back-to-top { display: none !important; }
-    #main, .sales-slip-page { margin: 0 !important; padding: 0 !important; }
+    #main, .sales-slip-page, .sales-slip-bare { margin: 0 !important; padding: 0 !important; }
     body { background: #fff; }
+    .sales-slip { width: 72mm; }
   }
 </style>
 <?php if ($autoprint && $bill) { ?>
@@ -208,4 +362,9 @@ include(DIR_URL . "includes/sidebar.php");
   window.addEventListener("load", function () { window.print(); });
 </script>
 <?php } ?>
-<?php include(DIR_URL . "includes/footer.php"); ?>
+<?php
+if ($bare) {
+    echo "</body>\n</html>\n";
+} else {
+    include(DIR_URL . "includes/footer.php");
+}
