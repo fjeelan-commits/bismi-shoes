@@ -149,13 +149,11 @@ if ($bare) {
 <?php } ?>
     <?php if (!$bill) { ?>
       <div class="alert alert-danger">Sales bill was not found.</div>
-      <?php if (!$bare) { ?>
-        <a class="btn btn-secondary no-print" href="sales-list.php">Back</a>
-      <?php } ?>
+      <a class="btn btn-secondary no-print" href="sales-list.php">Back</a>
     <?php } else { ?>
-      <?php if (!$bare) { ?>
-        <div class="no-print mb-3 text-center">
-          <button type="button" class="btn btn-primary" onclick="window.print()">Print</button>
+      <?php if (!$autoprint) { ?>
+        <div class="no-print sales-slip-actions mb-3 text-center">
+          <button type="button" class="btn btn-primary" onclick="salesSlipPrint()">Print</button>
           <a class="btn btn-secondary" href="sales-list.php">Back</a>
         </div>
       <?php } ?>
@@ -241,51 +239,29 @@ if ($bare) {
         <hr>
         <table class="tax-table">
           <thead>
-            <?php if ($useIgst) { ?>
-              <tr>
-                <th>HSN</th>
-                <th class="num">Taxable<br>Value</th>
-                <th class="num">IGST<br>Rate</th>
-                <th class="num">IGST<br>Amount</th>
-                <th class="num">Total<br>Tax</th>
-              </tr>
-            <?php } else { ?>
-              <tr>
-                <th rowspan="2">HSN</th>
-                <th>Taxable</th>
-                <th colspan="2">CGST</th>
-                <th colspan="2">SGST</th>
-                <th>Total</th>
-              </tr>
-              <tr>
-                <th class="num">Value</th>
-                <th class="num">Rate</th>
-                <th class="num">Amount</th>
-                <th class="num">Rate</th>
-                <th class="num">Amount</th>
-                <th class="num">Tax</th>
-              </tr>
-            <?php } ?>
+            <tr>
+              <th>HSN</th>
+              <th class="num">Taxable</th>
+              <th class="num">Tax</th>
+            </tr>
           </thead>
           <tbody>
             <?php if (count($taxRows) === 0) { ?>
-              <tr><td colspan="<?php echo $useIgst ? 5 : 7; ?>">No tax</td></tr>
+              <tr><td colspan="3">No tax</td></tr>
             <?php } else { foreach ($taxRows as $tax) {
                 $lineTax = $useIgst ? (float) $tax["igst"] : ((float) $tax["cgst"] + (float) $tax["sgst"]);
             ?>
               <tr>
                 <td><?php echo sales_h($tax["hsn"]); ?></td>
                 <td class="num"><?php echo sales_h(sales_slip_inr($tax["taxable"])); ?></td>
-                <?php if ($useIgst) { ?>
-                  <td class="num"><?php echo sales_h(sales_slip_rate($tax["tax_rate"])); ?>%</td>
-                  <td class="num"><?php echo sales_h(sales_slip_inr($tax["igst"])); ?></td>
-                <?php } else { ?>
-                  <td class="num"><?php echo sales_h(sales_slip_rate($tax["half_rate"])); ?>%</td>
-                  <td class="num"><?php echo sales_h(sales_slip_inr($tax["cgst"])); ?></td>
-                  <td class="num"><?php echo sales_h(sales_slip_rate($tax["half_rate"])); ?>%</td>
-                  <td class="num"><?php echo sales_h(sales_slip_inr($tax["sgst"])); ?></td>
-                <?php } ?>
                 <td class="num"><?php echo sales_h(sales_slip_inr($lineTax)); ?></td>
+              </tr>
+              <tr class="tax-split">
+                <?php if ($useIgst) { ?>
+                  <td colspan="3">IGST <?php echo sales_h(sales_slip_rate($tax["tax_rate"])); ?>% <?php echo sales_h(sales_slip_inr($tax["igst"])); ?></td>
+                <?php } else { ?>
+                  <td colspan="3">CGST <?php echo sales_h(sales_slip_rate($tax["half_rate"])); ?>% <?php echo sales_h(sales_slip_inr($tax["cgst"])); ?> &nbsp; SGST <?php echo sales_h(sales_slip_rate($tax["half_rate"])); ?>% <?php echo sales_h(sales_slip_inr($tax["sgst"])); ?></td>
+                <?php } ?>
               </tr>
             <?php } } ?>
           </tbody>
@@ -294,16 +270,13 @@ if ($bare) {
               <tr>
                 <td>Total</td>
                 <td class="num"><?php echo sales_h(sales_slip_inr($taxableTotal)); ?></td>
+                <td class="num"><?php echo sales_h(sales_slip_inr($useIgst ? $igstTotal : ($cgstTotal + $sgstTotal))); ?></td>
+              </tr>
+              <tr class="tax-split">
                 <?php if ($useIgst) { ?>
-                  <td></td>
-                  <td class="num"><?php echo sales_h(sales_slip_inr($igstTotal)); ?></td>
-                  <td class="num"><?php echo sales_h(sales_slip_inr($igstTotal)); ?></td>
+                  <td colspan="3">IGST <?php echo sales_h(sales_slip_inr($igstTotal)); ?></td>
                 <?php } else { ?>
-                  <td></td>
-                  <td class="num"><?php echo sales_h(sales_slip_inr($cgstTotal)); ?></td>
-                  <td></td>
-                  <td class="num"><?php echo sales_h(sales_slip_inr($sgstTotal)); ?></td>
-                  <td class="num"><?php echo sales_h(sales_slip_inr($cgstTotal + $sgstTotal)); ?></td>
+                  <td colspan="3">CGST <?php echo sales_h(sales_slip_inr($cgstTotal)); ?> &nbsp; SGST <?php echo sales_h(sales_slip_inr($sgstTotal)); ?></td>
                 <?php } ?>
               </tr>
             </tfoot>
@@ -323,8 +296,21 @@ if ($bare) {
   .sales-slip-bare {
     width: 80mm;
     max-width: 80mm;
-    margin: 0;
+    margin: 0 auto;
     padding: 0;
+  }
+  .sales-slip-actions { margin: 12px 0; }
+  .sales-slip-bare .sales-slip-actions button,
+  .sales-slip-bare .sales-slip-actions a {
+    display: inline-block;
+    margin: 0 4px;
+    padding: 6px 12px;
+    border: 1px solid #333;
+    background: #fff;
+    color: #000;
+    font: 14px/1.2 sans-serif;
+    text-decoration: none;
+    cursor: pointer;
   }
   .sales-slip,
   .sales-slip * {
@@ -334,21 +320,21 @@ if ($bare) {
     print-color-adjust: exact;
   }
   .sales-slip {
-    width: 80mm;
-    max-width: 80mm;
-    margin: 0;
-    padding: 2mm;
+    width: 72mm;
+    max-width: 72mm;
+    margin: 0 auto;
+    padding: 1mm;
     box-sizing: border-box;
     color: #000 !important;
     font-family: "Courier New", Courier, monospace;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     line-height: 1.3;
     -webkit-font-smoothing: none;
   }
-  .sales-slip header p { display: block; text-align: center; margin: 0; font-size: 14px; }
-  .sales-slip .company-print-name { font-size: 17px; font-weight: 700; }
-  .sales-slip .pos-invoice-title { font-size: 14px; font-weight: 700; margin-top: 4px; }
+  .sales-slip header p { display: block; text-align: center; margin: 0; font-size: 13px; }
+  .sales-slip .company-print-name { font-size: 20px; font-weight: 700; }
+  .sales-slip .pos-invoice-title { font-size: 16px; font-weight: 700; margin-top: 4px; }
   .sales-slip p { display: flex; justify-content: space-between; gap: 6px; margin: 0; }
   .sales-slip .item-line { margin: 5px 0; }
   .sales-slip .item-name { margin: 0; }
@@ -357,18 +343,19 @@ if ($bare) {
   .sales-slip table { width: 100%; max-width: 100%; border-collapse: collapse; }
   .sales-slip th, .sales-slip td { vertical-align: top; padding: 1px 0; }
   .sales-slip .num { text-align: right; white-space: nowrap; }
-  .sales-slip .tax-table { font-size: 10.5px; line-height: 1.2; letter-spacing: -0.04em; }
-  .sales-slip .tax-table th, .sales-slip .tax-table td { padding: 1px 1px; }
-  .sales-slip .tax-table th { text-align: center; font-weight: 700; }
+  .sales-slip .tax-table { font-size: 13px; line-height: 1.25; }
+  .sales-slip .tax-table th, .sales-slip .tax-table td { padding: 1px 0; }
+  .sales-slip .tax-table th { text-align: left; font-weight: 700; }
   .sales-slip .tax-table th.num, .sales-slip .tax-table td.num { text-align: right; }
+  .sales-slip .tax-table .tax-split td { padding: 0 0 4px; font-size: 12px; }
   .sales-slip .tax-table tfoot td { font-weight: 700; padding-top: 2px; }
   .sales-slip hr { border: 0; border-top: 2px dashed #000; margin: 6px 0; }
-  .sales-slip .grand { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .sales-slip .grand { font-size: 22px; font-weight: 700; margin-top: 2px; }
   .sales-slip .gst-note { display: block; text-align: center; margin: 2px 0; }
   .sales-slip .paid { font-weight: 700; }
-  .sales-slip .thanks { display: block; text-align: center; margin-top: 8px; }
+  .sales-slip .thanks { display: block; text-align: center; margin-top: 8px; font-size: 14px; }
   @media print {
-    @page { size: 80mm auto; margin: 0; }
+    @page { size: 80mm 297mm; margin: 0; }
     html, body, .sales-slip-page, .sales-slip-bare, .sales-slip, .sales-slip * {
       color: #000 !important;
       background: #fff !important;
@@ -383,12 +370,69 @@ if ($bare) {
       max-width: 80mm !important;
     }
     body { background: #fff; }
-    .sales-slip { width: 80mm; max-width: 80mm; margin: 0; padding: 2mm; }
+    .sales-slip { width: 72mm; max-width: 72mm; margin: 0 auto; padding: 1mm; }
   }
 </style>
+<script>
+  function salesSlipApplyPageSize() {
+    var slip = document.querySelector(".sales-slip");
+    if (!slip) {
+      return;
+    }
+    var heightMm = Math.ceil(slip.getBoundingClientRect().height * 25.4 / 96) + 4;
+    if (heightMm < 40) {
+      heightMm = 40;
+    }
+    var style = document.getElementById("receipt-page-size");
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "receipt-page-size";
+    }
+    document.documentElement.appendChild(style);
+    style.textContent = "@page { size: 80mm " + heightMm + "mm; margin: 0; }";
+  }
+
+  function salesSlipWhenReady(callback) {
+    var slip = document.querySelector(".sales-slip");
+    var images = slip ? Array.prototype.slice.call(slip.querySelectorAll("img")) : [];
+    var pending = 0;
+    function done() {
+      pending -= 1;
+      if (pending <= 0) {
+        callback();
+      }
+    }
+    images.forEach(function (img) {
+      if (!img.complete) {
+        pending += 1;
+        img.addEventListener("load", done);
+        img.addEventListener("error", done);
+      }
+    });
+    if (pending === 0) {
+      callback();
+    }
+  }
+
+  function salesSlipPrint() {
+    salesSlipWhenReady(function () {
+      salesSlipApplyPageSize();
+      window.print();
+    });
+  }
+
+  window.addEventListener("load", function () {
+    salesSlipWhenReady(salesSlipApplyPageSize);
+  });
+</script>
 <?php if ($autoprint && $bill) { ?>
 <script>
-  window.addEventListener("load", function () { window.print(); });
+  window.addEventListener("load", function () {
+    salesSlipPrint();
+  });
+  window.addEventListener("afterprint", function () {
+    window.location.href = "<?php echo sales_h(BASE_URL . "pages/sales/sales-entry.php"); ?>";
+  });
 </script>
 <?php } ?>
 <?php

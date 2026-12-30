@@ -647,20 +647,6 @@ if (
   }
 
   if (cfg.printId) {
-    var frame = document.createElement("iframe");
-    frame.setAttribute("aria-hidden", "true");
-    frame.style.position = "fixed";
-    frame.style.left = "0";
-    frame.style.top = "0";
-    frame.style.width = "80mm";
-    frame.style.height = "100vh";
-    frame.style.border = "0";
-    frame.style.opacity = "0";
-    frame.style.pointerEvents = "none";
-    frame.src = cfg.printUrl + "?id=" + encodeURIComponent(cfg.printId) + "&autoprint=1&bare=1";
-    document.body.appendChild(frame);
-    if (window.history && window.history.replaceState) {
-      window.history.replaceState(null, "", "sales-entry.php");
-    }
+    window.location.href = cfg.printUrl + "?id=" + encodeURIComponent(cfg.printId) + "&autoprint=1&bare=1";
   }
 })();
