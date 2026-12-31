@@ -115,8 +115,8 @@
     setPicture(tr, data.picture);
     appendCell(tr, input("js-barcode", fieldName(group, index, "barcode"), data.barcode || ""));
     appendCell(tr, input("js-description", fieldName(group, index, "description"), data.description || "", { readOnly: true }));
-    appendCell(tr, input("js-hsn", fieldName(group, index, "hsn"), data.hsn || "", { readOnly: true }));
-    appendCell(tr, input("js-tax", fieldName(group, index, "tax"), data.tax || data.tax_name || "", { readOnly: true }));
+    appendCell(tr, input("js-hsn", fieldName(group, index, "hsn"), data.hsn || "", { readOnly: true }), true);
+    appendCell(tr, input("js-tax", fieldName(group, index, "tax"), data.tax || data.tax_name || "", { readOnly: true }), true);
     appendCell(tr, input("js-mrp", fieldName(group, index, "mrp"), data.mrp || "", { readOnly: true }));
     appendCell(tr, input("js-selling text-end", fieldName(group, index, "selling_price"), data.selling_price || "", { type: "number" }));
     appendCell(tr, input("js-land text-end", fieldName(group, index, "land_cost"), data.land_cost || "", { type: "number", readOnly: true }), true);

@@ -69,7 +69,7 @@ function sales_slip_qty($value) {
 
 function sales_slip_item_name($line) {
     $parts = array();
-    foreach (array("brand", "article", "size") as $key) {
+    foreach (array("brand","article", "size") as $key) {
         $value = isset($line[$key]) ? trim((string) $line[$key]) : "";
         if ($value !== "") {
             $parts[] = $value;

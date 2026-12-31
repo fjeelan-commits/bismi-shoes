@@ -27,7 +27,7 @@
   <link href="<?php echo BASE_URL; ?>assets/vendor/simple-datatables/style.css" rel="stylesheet">
 
   <!-- Template Main CSS File -->
-  <link href="<?php echo BASE_URL; ?>assets/css/style.css?v=3" rel="stylesheet">
+  <link href="<?php echo BASE_URL; ?>assets/css/style.css?v=4" rel="stylesheet">
 
 </head>
 

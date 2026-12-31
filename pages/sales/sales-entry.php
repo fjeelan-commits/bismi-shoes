@@ -280,8 +280,8 @@ include(DIR_URL . "includes/sidebar.php");
                   <th>Picture</th>
                   <th>Barcode</th>
                   <th>Description</th>
-                  <th>HSN</th>
-                  <th>Tax</th>
+                  <th class="col-hidden">HSN</th>
+                  <th class="col-hidden">Tax</th>
                   <th>MRP</th>
                   <th>Selling</th>
                   <th class="col-hidden">Land</th>
@@ -319,8 +319,8 @@ include(DIR_URL . "includes/sidebar.php");
                   <th style="color:red">Picture</th>
                   <th style="color:red">Barcode</th>
                   <th style="color:red">Description</th>
-                  <th style="color:red">HSN</th>
-                  <th style="color:red">Tax</th>
+                  <th class="col-hidden" style="color:red">HSN</th>
+                  <th class="col-hidden" style="color:red">Tax</th>
                   <th style="color:red">MRP</th>
                   <th style="color:red">Selling</th>
                   <th class="col-hidden" style="color:red">Land</th>
@@ -486,6 +486,6 @@ salesReturnBill.addEventListener("change", function () {
 });
 </script>
 <script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=1"></script>
-<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=11"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=12"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>

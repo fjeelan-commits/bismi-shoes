@@ -1719,6 +1719,16 @@ font-size: 12px;
     padding: 4px;
 }
 
+#salesForm .js-barcode {
+    min-width: 140px;
+    width: 140px;
+}
+
+#salesForm .js-description {
+    min-width: 300px;
+    width: 300px;
+}
+
 /* Table rows */
 #salesForm .entry-grid tbody tr:nth-child(even) {
     background-color: #fafcff;
