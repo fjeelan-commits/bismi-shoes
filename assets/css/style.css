@@ -1270,12 +1270,33 @@ font-size: 12px;
 }
 
 .lookup-panel {
-  background: #fff;
+  background: #1f6feb;
+  color: #fff;
   width: min(720px, 96vw);
   max-height: 80vh;
   overflow: auto;
+  border: 2px solid #d7e8ff;
   border-radius: 8px;
   padding: 16px;
+}
+
+.lookup-panel h5,
+.lookup-panel .mb-0 {
+  color: #fff;
+}
+
+.lookup-panel .form-control {
+  background: #fff;
+  color: #212529;
+}
+
+.lookup-panel .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+.lookup-panel .text-muted,
+.lookup-results {
+  color: #fff;
 }
 
 .lookup-results {
@@ -1288,14 +1309,19 @@ font-size: 12px;
   display: block;
   width: 100%;
   text-align: left;
-  border: 1px solid #dce3f1;
+  border: 1px solid #d7e8ff;
   background: #fff;
+  color: #12315c;
   border-radius: 6px;
   padding: 8px 10px;
 }
 
-.lookup-choice:hover {
-  background: #f6f9ff;
+.lookup-choice:hover,
+.lookup-choice:focus,
+.lookup-choice.active {
+  background: #0047d6;
+  border-color: #0047d6;
+  color: #fff;
 }
 
 
@@ -2054,7 +2080,9 @@ font-size: 12px;
 }
 
 .purchase-return-lookup .lookup-choice:hover,
-.purchase-return-lookup .lookup-choice:focus {
-    background-color: #fff4f5;
-    color: #9b2335;
+.purchase-return-lookup .lookup-choice:focus,
+.purchase-return-lookup .lookup-choice.active {
+    background-color: #0047d6;
+    border-color: #0047d6;
+    color: #fff;
 }

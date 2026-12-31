@@ -23,6 +23,7 @@
 
   <!-- Template Main JS File -->
   <script src="<?php echo BASE_URL; ?>assets/js/main.js?v=2"></script>
+  <script src="<?php echo BASE_URL; ?>assets/js/lookup-keys.js?v=1"></script>
 
 </body>
 
