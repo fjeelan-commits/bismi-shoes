@@ -15,7 +15,7 @@
   var lookupState = null;
   var saleIndex = 0;
   var returnIndex = 0;
-  var upiTouched = cfg.state.locked === true;
+  var upiTouched = cfg.state.locked === true || (cfg.state.hold_id && Number(cfg.state.hold_id) > 0);
   var saleDiscSource = "percent";
   var returnDiscSource = "percent";
   var lineDiscountInvalid = false;
@@ -481,6 +481,102 @@
       note.className = "small text-danger mb-2";
     }
     document.getElementById("saveBill").disabled = !(matched && readyPeople && hasLine && !lineDiscountInvalid && !saleHeaderInvalid && !payInvalid);
+    var holdBill = document.getElementById("holdBill");
+    if (holdBill) {
+      holdBill.disabled = !hasLine;
+    }
+  }
+
+  function formHasLines() {
+    var bodies = [saleBody, returnBody];
+    for (var b = 0; b < bodies.length; b++) {
+      var rows = bodies[b].querySelectorAll("tr");
+      for (var i = 0; i < rows.length; i++) {
+        if (valueOf(rows[i], ".js-item-id") !== "") {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function holdPost(body) {
+    return fetch(cfg.holdUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    }).then(function (response) {
+      return response.json();
+    }).catch(function () {
+      return { ok: false, error: "Held bills could not be loaded" };
+    });
+  }
+
+  function closeHoldModal() {
+    var holdModal = document.getElementById("holdModal");
+    if (holdModal) {
+      holdModal.hidden = true;
+    }
+  }
+
+  function openHoldModal() {
+    var holdModal = document.getElementById("holdModal");
+    var holdResults = document.getElementById("holdResults");
+    if (!holdModal || !holdResults) {
+      return;
+    }
+    holdResults.innerHTML = "<div class=\"text-muted\">Loading…</div>";
+    holdModal.hidden = false;
+    var body = new URLSearchParams();
+    body.set("action", "list");
+    holdPost(body).then(function (data) {
+      holdResults.innerHTML = "";
+      if (!data || !data.ok) {
+        holdResults.textContent = data && data.error ? data.error : "Held bills could not be loaded";
+        return;
+      }
+      var rows = data.rows || [];
+      if (rows.length === 0) {
+        holdResults.textContent = "No held bills";
+        return;
+      }
+      rows.forEach(function (row) {
+        var wrap = document.createElement("div");
+        wrap.className = "d-flex gap-2 mb-2";
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "lookup-choice flex-grow-1";
+        button.textContent = row.held_at + " / " + row.customer_name + " / " + row.salesman_name + " / Qty " + row.qty_total + " / " + row.bill_amount;
+        button.addEventListener("click", function () {
+          if (formHasLines() && !window.confirm("Replace the current bill with this held bill?")) {
+            return;
+          }
+          window.location.href = cfg.entryUrl + "?hold=" + encodeURIComponent(row.id);
+        });
+        var remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "btn btn-sm btn-outline-danger";
+        remove.textContent = "Delete";
+        remove.addEventListener("click", function () {
+          if (!window.confirm("Delete this held bill?")) {
+            return;
+          }
+          var del = new URLSearchParams();
+          del.set("action", "delete");
+          del.set("id", String(row.id));
+          holdPost(del).then(function (result) {
+            if (!result || !result.ok) {
+              window.alert(result && result.error ? result.error : "Held bill could not be deleted");
+              return;
+            }
+            openHoldModal();
+          });
+        });
+        wrap.appendChild(button);
+        wrap.appendChild(remove);
+        holdResults.appendChild(wrap);
+      });
+    });
   }
 
   function post(body) {
@@ -814,7 +910,27 @@ if (
     if (event.key === "Escape" && !modal.hidden) {
       closeLookup();
     }
+    var holdModal = document.getElementById("holdModal");
+    if (event.key === "Escape" && holdModal && !holdModal.hidden) {
+      closeHoldModal();
+    }
   });
+  var retrieveHold = document.getElementById("retrieveHold");
+  var holdClose = document.getElementById("holdClose");
+  var holdModalEl = document.getElementById("holdModal");
+  if (retrieveHold) {
+    retrieveHold.addEventListener("click", openHoldModal);
+  }
+  if (holdClose) {
+    holdClose.addEventListener("click", closeHoldModal);
+  }
+  if (holdModalEl) {
+    holdModalEl.addEventListener("click", function (event) {
+      if (event.target === holdModalEl) {
+        closeHoldModal();
+      }
+    });
+  }
 
   var startingSales = cfg.state.sales || [];
   var startingReturns = cfg.state.returns || [];

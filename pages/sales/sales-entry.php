@@ -8,6 +8,7 @@ purchase_require_login();
 $error = "";
 $success = "";
 $salesId = isset($_GET["id"]) ? (int) $_GET["id"] : 0;
+$holdId = isset($_GET["hold"]) ? (int) $_GET["hold"] : 0;
 $printId = isset($_GET["print"]) ? (int) $_GET["print"] : 0;
 if (isset($_SESSION["sales_success"])) {
     $success = $_SESSION["sales_success"];
@@ -18,6 +19,7 @@ $shopState = sales_shop_state($con);
 
 $state = array(
     "sales_id" => 0,
+    "hold_id" => 0,
     "customer_id" => "",
     "customer_name" => "",
     "customer_state" => "",
@@ -65,7 +67,32 @@ function sales_posted_lines($con, $rows) {
     return $lines;
 }
 
-if (isset($_POST["save"])) {
+if (isset($_POST["hold"])) {
+    $result = sales_hold_save($con, $_POST);
+    if ($result["ok"]) {
+        $_SESSION["sales_success"] = "Bill held";
+        header("Location: " . BASE_URL . "pages/sales/sales-entry.php");
+        exit;
+    }
+    $error = $result["error"];
+    $holdId = isset($_POST["hold_id"]) ? (int) $_POST["hold_id"] : 0;
+    $state["hold_id"] = $holdId;
+    $state["customer_id"] = isset($_POST["customer_id"]) ? (int) $_POST["customer_id"] : "";
+    $state["customer_name"] = isset($_POST["customer_name"]) ? trim($_POST["customer_name"]) : "";
+    $state["customer_state"] = isset($_POST["customer_state"]) ? trim($_POST["customer_state"]) : "";
+    $state["salesman_id"] = isset($_POST["salesman_id"]) ? (int) $_POST["salesman_id"] : "";
+    $state["salesman_name"] = isset($_POST["salesman_name"]) ? trim($_POST["salesman_name"]) : "";
+    $state["print_bill"] = (isset($_POST["print_bill"]) && (string) $_POST["print_bill"] === "1") ? 1 : 0;
+    $state["sale_discount_percent"] = isset($_POST["sale_discount_percent"]) ? trim($_POST["sale_discount_percent"]) : "0.00";
+    $state["sale_others"] = isset($_POST["sale_others"]) ? trim($_POST["sale_others"]) : "0.00";
+    $state["return_discount_percent"] = isset($_POST["return_discount_percent"]) ? trim($_POST["return_discount_percent"]) : "0.00";
+    $state["return_others"] = isset($_POST["return_others"]) ? trim($_POST["return_others"]) : "0.00";
+    $state["pay_cash"] = isset($_POST["pay_cash"]) ? trim($_POST["pay_cash"]) : "";
+    $state["pay_card"] = isset($_POST["pay_card"]) ? trim($_POST["pay_card"]) : "";
+    $state["pay_upi"] = isset($_POST["pay_upi"]) ? trim($_POST["pay_upi"]) : "";
+    $state["sales"] = sales_posted_lines($con, isset($_POST["sales"]) ? $_POST["sales"] : array());
+    $state["returns"] = sales_posted_lines($con, isset($_POST["returns"]) ? $_POST["returns"] : array());
+} elseif (isset($_POST["save"])) {
     $result = sales_save($con, $_POST);
     if ($result["ok"]) {
         $_SESSION["sales_success"] = "Bill saved";
@@ -78,7 +105,9 @@ if (isset($_POST["save"])) {
     }
     $error = $result["error"];
     $salesId = isset($_POST["sales_id"]) ? (int) $_POST["sales_id"] : 0;
+    $holdId = isset($_POST["hold_id"]) ? (int) $_POST["hold_id"] : 0;
     $state["sales_id"] = $salesId;
+    $state["hold_id"] = $holdId;
     $state["customer_id"] = isset($_POST["customer_id"]) ? (int) $_POST["customer_id"] : "";
     $state["customer_name"] = isset($_POST["customer_name"]) ? trim($_POST["customer_name"]) : "";
     $state["customer_state"] = isset($_POST["customer_state"]) ? trim($_POST["customer_state"]) : "";
@@ -128,6 +157,34 @@ if (isset($_POST["save"])) {
     $state["sales"] = $existing["sales"];
     $state["returns"] = $existing["returns"];
     $state["locked"] = true;
+} elseif ($holdId > 0) {
+    $held = sales_hold_fetch($con, $holdId);
+    if (!$held) {
+        $_SESSION["sales_error"] = "Held bill was not found";
+        header("Location: " . BASE_URL . "pages/sales/sales-entry.php");
+        exit;
+    }
+    $state["hold_id"] = (int) $held["id"];
+    $state["customer_id"] = (int) $held["customer_id"];
+    $state["customer_name"] = $held["customer_name"];
+    $state["customer_state"] = $held["customer_state"];
+    $state["salesman_id"] = (int) $held["salesman_id"];
+    $state["salesman_name"] = $held["salesman_name"];
+    $state["print_bill"] = (int) $held["print_bill"];
+    $state["sale_discount_percent"] = $held["sale_discount_percent"];
+    $state["sale_others"] = $held["sale_others"];
+    $state["return_discount_percent"] = $held["return_discount_percent"];
+    $state["return_others"] = $held["return_others"];
+    $state["pay_cash"] = $held["pay_cash"];
+    $state["pay_card"] = $held["pay_card"];
+    $state["pay_upi"] = $held["pay_upi"];
+    $state["sales"] = $held["sales"];
+    $state["returns"] = $held["returns"];
+}
+
+if (isset($_SESSION["sales_error"])) {
+    $error = $_SESSION["sales_error"];
+    unset($_SESSION["sales_error"]);
 }
 
 include(DIR_URL . "includes/header.php");
@@ -163,6 +220,7 @@ include(DIR_URL . "includes/sidebar.php");
       <input type="hidden" name="customer_id" id="customer_id" value="<?php echo sales_h($state["customer_id"]); ?>">
       <input type="hidden" name="customer_state" id="customer_state" value="<?php echo sales_h($state["customer_state"]); ?>">
       <input type="hidden" name="salesman_id" id="salesman_id" value="<?php echo sales_h($state["salesman_id"]); ?>">
+      <input type="hidden" name="hold_id" id="hold_id" value="<?php echo (int) $state["hold_id"]; ?>">
 
       <div class="card">
         <div class="card-body">
@@ -363,6 +421,10 @@ include(DIR_URL . "includes/sidebar.php");
               </table>
               <div id="billNote" class="small mb-2"></div>
               <button type="submit" name="save" id="saveBill" class="btn btn-primary" disabled>Save</button>
+              <?php if (!$state["locked"]) { ?>
+                <button type="submit" name="hold" id="holdBill" class="btn btn-outline-primary" disabled>Hold</button>
+                <button type="button" id="retrieveHold" class="btn btn-outline-secondary">Retrieve Hold</button>
+              <?php } ?>
             </div>
           </div>
         </div>
@@ -382,10 +444,22 @@ include(DIR_URL . "includes/sidebar.php");
   </div>
 </div>
 
+<div id="holdModal" class="lookup-modal" hidden>
+  <div class="lookup-panel">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h5 class="mb-0">Held bills</h5>
+      <button type="button" class="btn-close" id="holdClose" aria-label="Close"></button>
+    </div>
+    <div id="holdResults" class="lookup-results"></div>
+  </div>
+</div>
+
 <script>
 window.SALES_ENTRY = <?php echo json_encode(array(
     "pictureBase" => BASE_URL . "uploads/items/",
     "lookupUrl" => BASE_URL . "pages/sales/lookup.php",
+    "holdUrl" => BASE_URL . "pages/sales/hold.php",
+    "entryUrl" => BASE_URL . "pages/sales/sales-entry.php",
     "printUrl" => BASE_URL . "pages/sales/sales-print-direct.php",
     "printId" => $printId,
     "customerForm" => BASE_URL . "pages/masters/customer-master.php?popup=1",
@@ -394,18 +468,24 @@ window.SALES_ENTRY = <?php echo json_encode(array(
     "state" => $state,
 ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 
-document.getElementById("sales_return_form").style.display = "none";
+var salesReturnForm = document.getElementById("sales_return_form");
+var salesReturnBill = document.getElementById("sales_return_bill");
+var hasHeldReturns = window.SALES_ENTRY && window.SALES_ENTRY.state && window.SALES_ENTRY.state.returns && window.SALES_ENTRY.state.returns.length > 0;
+salesReturnForm.style.display = hasHeldReturns ? "block" : "none";
+if (hasHeldReturns) {
+  salesReturnBill.checked = true;
+}
 
-document.getElementById("sales_return_bill").addEventListener("change", function () {
+salesReturnBill.addEventListener("change", function () {
     let value = this.checked ? 1 : 0;
     if(value == 1){
-      document.getElementById("sales_return_form").style.display = "block";
+      salesReturnForm.style.display = "block";
     }else{
-      document.getElementById("sales_return_form").style.display = "none";
+      salesReturnForm.style.display = "none";
     }
 });
 </script>
 <script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=1"></script>
-<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=10"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=11"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>

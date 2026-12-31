@@ -1,6 +1,7 @@
 <?php
 
 require_once DIR_URL . "includes/purchase_lib.php";
+require_once DIR_URL . "includes/sales_hold_lib.php";
 
 function sales_h($value) {
     return purchase_h($value);
@@ -608,6 +609,15 @@ function sales_save($con, $post) {
         $payInsert->bind_param("iss", $savedId, $mode, $amount);
         if (!$payInsert->execute()) {
             return purchase_fail($con, "Could not save the payment split");
+        }
+    }
+
+    $holdId = isset($post["hold_id"]) ? (int) $post["hold_id"] : 0;
+    if ($salesId <= 0 && $holdId > 0) {
+        $holdDelete = $con->prepare("DELETE FROM sales_hold WHERE id = ?");
+        $holdDelete->bind_param("i", $holdId);
+        if (!$holdDelete->execute()) {
+            return purchase_fail($con, "Could not clear the held bill");
         }
     }
 
