@@ -333,3 +333,62 @@ setTimeout(function () {
 
     });
 }, 5000);
+
+(function () {
+  var selectableTypes = {
+    text: true,
+    number: true,
+    password: true,
+    search: true,
+    tel: true,
+    email: true,
+    url: true
+  };
+  var focusedByMouse = null;
+
+  function canSelectAll(el) {
+    if (!el || el.disabled) {
+      return false;
+    }
+    if (el.tagName === "TEXTAREA") {
+      return typeof el.select === "function";
+    }
+    if (el.tagName !== "INPUT" || typeof el.select !== "function") {
+      return false;
+    }
+    var type = (el.getAttribute("type") || "text").toLowerCase();
+    return !!selectableTypes[type];
+  }
+
+  document.addEventListener("mousedown", function (event) {
+    var el = event.target;
+    focusedByMouse = canSelectAll(el) && document.activeElement !== el ? el : null;
+  });
+
+  document.addEventListener("focusin", function (event) {
+    var el = event.target;
+    if (!canSelectAll(el)) {
+      return;
+    }
+    el.select();
+    setTimeout(function () {
+      if (document.activeElement === el) {
+        el.select();
+      }
+    }, 0);
+  });
+
+  document.addEventListener("mouseup", function (event) {
+    var el = focusedByMouse;
+    if (el && event.target === el) {
+      event.preventDefault();
+      el.select();
+      setTimeout(function () {
+        if (document.activeElement === el) {
+          el.select();
+        }
+      }, 0);
+    }
+    focusedByMouse = null;
+  });
+})();

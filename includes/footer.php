@@ -22,7 +22,7 @@
   <script src="<?php echo BASE_URL; ?>assets/vendor/php-email-form/validate.js"></script>
 
   <!-- Template Main JS File -->
-  <script src="<?php echo BASE_URL; ?>assets/js/main.js"></script>
+  <script src="<?php echo BASE_URL; ?>assets/js/main.js?v=2"></script>
 
 </body>
 
