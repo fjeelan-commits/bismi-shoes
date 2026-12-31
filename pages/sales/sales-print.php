@@ -69,7 +69,8 @@ function sales_slip_qty($value) {
 
 function sales_slip_item_name($line) {
     $parts = array();
-    foreach (array("brand","article", "size") as $key) {
+    // foreach (array("brand","article", "size") as $key) {
+      foreach (array("article", "color", "size") as $key) {
         $value = isset($line[$key]) ? trim((string) $line[$key]) : "";
         if ($value !== "") {
             $parts[] = $value;
@@ -375,9 +376,12 @@ if ($bare) {
     -webkit-font-smoothing: none;
   }
   .sales-slip .company-print-logo-slip {
-    width: 64px;
-    height: 64px;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
     margin: 0 auto 2px;
+    object-fit: contain;
   }
   .sales-slip header p {
     display: block;
