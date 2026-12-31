@@ -35,55 +35,6 @@ if ($customerId > 0) {
     $params[] = $customerName;
 }
 
-$sql = "SELECT h.bill_date,
-    COUNT(*) AS bills,
-    SUM(h.sale_amount) AS sale_amount,
-    SUM(h.return_amount) AS return_amount,
-    SUM(h.bill_amount) AS bill_amount,
-    SUM(COALESCE(q.qty, 0)) AS qty,
-    SUM(COALESCE(p.pay_cash, 0)) AS pay_cash,
-    SUM(COALESCE(p.pay_card, 0)) AS pay_card,
-    SUM(COALESCE(p.pay_upi, 0)) AS pay_upi
-    FROM sales_header h
-    JOIN customer_master c ON c.cust_id = h.customer_id
-    LEFT JOIN (
-        SELECT sales_id,
-            SUM(CASE WHEN pay_mode = 'cash' THEN amount ELSE 0 END) AS pay_cash,
-            SUM(CASE WHEN pay_mode = 'card' THEN amount ELSE 0 END) AS pay_card,
-            SUM(CASE WHEN pay_mode = 'upi' THEN amount ELSE 0 END) AS pay_upi
-        FROM sales_payments
-        GROUP BY sales_id
-    ) p ON p.sales_id = h.id
-    LEFT JOIN (
-        SELECT sales_id, SUM(CASE WHEN line_type = 'sale' THEN qty ELSE -qty END) AS qty
-        FROM sales_lines
-        GROUP BY sales_id
-    ) q ON q.sales_id = h.id
-    WHERE " . implode(" AND ", $where) . "
-    GROUP BY h.bill_date
-    ORDER BY h.bill_date DESC";
-$stmt = $con->prepare($sql);
-purchase_bind($stmt, $types, $params);
-$stmt->execute();
-$list = $stmt->get_result();
-
-$totals = array("bills" => 0, "sale" => 0, "return" => 0, "qty" => 0, "bill" => 0, "cash" => 0, "card" => 0, "upi" => 0, "pay" => 0);
-$rows = array();
-if ($list) {
-    while ($row = $list->fetch_assoc()) {
-        $rows[] = $row;
-        $totals["bills"] += (int) $row["bills"];
-        $totals["sale"] += (float) $row["sale_amount"];
-        $totals["return"] += (float) $row["return_amount"];
-        $totals["qty"] += (float) $row["qty"];
-        $totals["bill"] += (float) $row["bill_amount"];
-        $totals["cash"] += (float) $row["pay_cash"];
-        $totals["card"] += (float) $row["pay_card"];
-        $totals["upi"] += (float) $row["pay_upi"];
-        $totals["pay"] += (float) $row["pay_cash"] + (float) $row["pay_card"] + (float) $row["pay_upi"];
-    }
-}
-
 $billSql = "SELECT h.id, h.bill_no, h.bill_date, c.customer_name, h.sale_amount, h.return_amount, h.bill_amount,
     COALESCE(q.qty, 0) AS qty,
     COALESCE(p.pay_cash, 0) AS pay_cash,
@@ -143,103 +94,114 @@ if ($billList) {
     }
 }
 
-$expenseWhere = array("party_type = 'expense'");
+$expenseWhere = array("v.party_type = 'expense'");
 $expenseTypes = "";
 $expenseParams = array();
 if ($from !== "") {
-    $expenseWhere[] = "pay_date >= ?";
+    $expenseWhere[] = "v.pay_date >= ?";
     $expenseTypes .= "s";
     $expenseParams[] = $from;
 }
 if ($to !== "") {
-    $expenseWhere[] = "pay_date <= ?";
+    $expenseWhere[] = "v.pay_date <= ?";
     $expenseTypes .= "s";
     $expenseParams[] = $to;
 }
-$expenseSql = "SELECT pay_date,
-    SUM(CASE WHEN pay_through = 'cash' THEN amount ELSE 0 END) AS pay_cash,
-    SUM(CASE WHEN pay_through = 'bank' THEN amount ELSE 0 END) AS pay_bank,
-    SUM(amount) AS pay_total
-    FROM payment_voucher
+$expenseSql = "SELECT v.id, v.voucher_no, v.pay_date, COALESCE(e.name, '') AS expense_name, v.particulars, v.pay_through, v.amount
+    FROM payment_voucher v
+    LEFT JOIN expense_master e ON e.id = v.expense_id
     WHERE " . implode(" AND ", $expenseWhere) . "
-    GROUP BY pay_date
-    ORDER BY pay_date DESC";
+    ORDER BY v.pay_date DESC, v.voucher_no DESC";
 $expenseStmt = $con->prepare($expenseSql);
 purchase_bind($expenseStmt, $expenseTypes, $expenseParams);
 $expenseStmt->execute();
 $expenseList = $expenseStmt->get_result();
 
+$expenseGroups = array();
 $expenseTotals = array("cash" => 0, "bank" => 0, "total" => 0);
-$expenseRows = array();
 if ($expenseList) {
     while ($row = $expenseList->fetch_assoc()) {
-        $expenseRows[] = $row;
-        $expenseTotals["cash"] += (float) $row["pay_cash"];
-        $expenseTotals["bank"] += (float) $row["pay_bank"];
-        $expenseTotals["total"] += (float) $row["pay_total"];
+        $date = $row["pay_date"];
+        if (!isset($expenseGroups[$date])) {
+            $expenseGroups[$date] = array(
+                "rows" => array(),
+                "totals" => array("cash" => 0, "bank" => 0, "total" => 0),
+            );
+        }
+        $cash = $row["pay_through"] === "cash" ? (float) $row["amount"] : 0;
+        $bank = $row["pay_through"] === "bank" ? (float) $row["amount"] : 0;
+        $total = (float) $row["amount"];
+        $row["pay_cash"] = $cash;
+        $row["pay_bank"] = $bank;
+        $row["pay_total"] = $total;
+        $expenseGroups[$date]["rows"][] = $row;
+        $expenseGroups[$date]["totals"]["cash"] += $cash;
+        $expenseGroups[$date]["totals"]["bank"] += $bank;
+        $expenseGroups[$date]["totals"]["total"] += $total;
+        $expenseTotals["cash"] += $cash;
+        $expenseTotals["bank"] += $bank;
+        $expenseTotals["total"] += $total;
     }
 }
 
+$reportDates = array_values(array_unique(array_merge(array_keys($billGroups), array_keys($expenseGroups))));
+rsort($reportDates);
+$emptyBillTotals = array("sale" => 0, "return" => 0, "qty" => 0, "bill" => 0, "cash" => 0, "card" => 0, "upi" => 0, "pay" => 0);
+$emptyExpenseTotals = array("cash" => 0, "bank" => 0, "total" => 0);
+
 if (isset($_GET["download"])) {
-    $sheet = array(array("Date", "Bills", "Sales Amount", "Sales Return Amount", "Qty", "Bill Amount", "Cash", "Card", "UPI", "Total"));
-    foreach ($rows as $row) {
-        $payTotal = (float) $row["pay_cash"] + (float) $row["pay_card"] + (float) $row["pay_upi"];
-        $sheet[] = array(
-            $row["bill_date"],
-            (int) $row["bills"],
-            (float) $row["sale_amount"],
-            (float) $row["return_amount"],
-            (float) $row["qty"],
-            (float) $row["bill_amount"],
-            (float) $row["pay_cash"],
-            (float) $row["pay_card"],
-            (float) $row["pay_upi"],
-            $payTotal,
-        );
-    }
-    if (count($rows) > 0) {
-        $sheet[] = array("Total", $totals["bills"], $totals["sale"], $totals["return"], $totals["qty"], $totals["bill"], $totals["cash"], $totals["card"], $totals["upi"], $totals["pay"]);
-    }
-    $sheet[] = array("");
-    $sheet[] = array("Expense Date", "Cash", "Bank", "Total");
-    foreach ($expenseRows as $row) {
-        $sheet[] = array(
-            $row["pay_date"],
-            (float) $row["pay_cash"],
-            (float) $row["pay_bank"],
-            (float) $row["pay_total"],
-        );
-    }
-    if (count($expenseRows) > 0) {
-        $sheet[] = array("Total", $expenseTotals["cash"], $expenseTotals["bank"], $expenseTotals["total"]);
-    }
-    $sheet[] = array("");
-    $sheet[] = array("S.No.", "Bill No.", "Bill Date", "Customer Name", "Sales Amount", "Sales Return Amount", "Qty", "Bill Amount", "Cash", "Card", "UPI", "Total");
+    $sheet = array();
     $sno = 1;
-    foreach ($billGroups as $date => $group) {
+    $expenseSno = 1;
+    foreach ($reportDates as $date) {
+        $billGroup = isset($billGroups[$date]) ? $billGroups[$date] : array("rows" => array(), "totals" => $emptyBillTotals);
+        $expenseGroup = isset($expenseGroups[$date]) ? $expenseGroups[$date] : array("rows" => array(), "totals" => $emptyExpenseTotals);
         $sheet[] = array(date("d-m-Y", strtotime($date)));
-        foreach ($group["rows"] as $row) {
-            $payTotal = (float) $row["pay_cash"] + (float) $row["pay_card"] + (float) $row["pay_upi"];
-            $sheet[] = array(
-                $sno++,
-                $row["bill_no"],
-                $row["bill_date"],
-                $row["customer_name"],
-                (float) $row["sale_amount"],
-                (float) $row["return_amount"],
-                (float) $row["qty"],
-                (float) $row["bill_amount"],
-                (float) $row["pay_cash"],
-                (float) $row["pay_card"],
-                (float) $row["pay_upi"],
-                $payTotal,
-            );
+        $sheet[] = array("S.No.", "Bill No.", "Bill Date", "Customer Name", "Sales Amount", "Sales Return Amount", "Qty", "Bill Amount", "Cash", "Card", "UPI", "Total", "", "S.No.", "Voucher No.", "Date", "Expense Name", "Particulars", "Cash", "Bank", "Total");
+        $lineCount = max(count($billGroup["rows"]), count($expenseGroup["rows"]));
+        for ($i = 0; $i < $lineCount; $i++) {
+            $line = array();
+            if (isset($billGroup["rows"][$i])) {
+                $row = $billGroup["rows"][$i];
+                $payTotal = (float) $row["pay_cash"] + (float) $row["pay_card"] + (float) $row["pay_upi"];
+                $line = array(
+                    $sno++,
+                    $row["bill_no"],
+                    $row["bill_date"],
+                    $row["customer_name"],
+                    (float) $row["sale_amount"],
+                    (float) $row["return_amount"],
+                    (float) $row["qty"],
+                    (float) $row["bill_amount"],
+                    (float) $row["pay_cash"],
+                    (float) $row["pay_card"],
+                    (float) $row["pay_upi"],
+                    $payTotal,
+                );
+            } else {
+                $line = array("", "", "", "", "", "", "", "", "", "", "", "");
+            }
+            $line[] = "";
+            if (isset($expenseGroup["rows"][$i])) {
+                $row = $expenseGroup["rows"][$i];
+                $line[] = $expenseSno++;
+                $line[] = $row["voucher_no"];
+                $line[] = $row["pay_date"];
+                $line[] = $row["expense_name"];
+                $line[] = $row["particulars"];
+                $line[] = (float) $row["pay_cash"];
+                $line[] = (float) $row["pay_bank"];
+                $line[] = (float) $row["pay_total"];
+            }
+            $sheet[] = $line;
         }
-        $day = $group["totals"];
-        $sheet[] = array("", "", "", "Day Total", $day["sale"], $day["return"], $day["qty"], $day["bill"], $day["cash"], $day["card"], $day["upi"], $day["pay"]);
+        $dayBill = $billGroup["totals"];
+        $dayExpense = $expenseGroup["totals"];
+        $sheet[] = array("", "", "", "Day Total", $dayBill["sale"], $dayBill["return"], $dayBill["qty"], $dayBill["bill"], $dayBill["cash"], $dayBill["card"], $dayBill["upi"], $dayBill["pay"], "", "", "", "", "Day Total", $dayExpense["cash"], $dayExpense["bank"], $dayExpense["total"]);
+        $sheet[] = array("");
     }
-    if (count($billGroups) > 0) {
-        $sheet[] = array("", "", "", "Total", $billTotals["sale"], $billTotals["return"], $billTotals["qty"], $billTotals["bill"], $billTotals["cash"], $billTotals["card"], $billTotals["upi"], $billTotals["pay"]);
+    if (count($reportDates) > 0) {
+        $sheet[] = array("", "", "", "Total", $billTotals["sale"], $billTotals["return"], $billTotals["qty"], $billTotals["bill"], $billTotals["cash"], $billTotals["card"], $billTotals["upi"], $billTotals["pay"], "", "", "", "", "Total", $expenseTotals["cash"], $expenseTotals["bank"], $expenseTotals["total"]);
     }
     $stamp = ($from !== "" ? $from : "start") . "_to_" . ($to !== "" ? $to : "end");
     report_xls("DayWise_" . $stamp . ".xls", array("Day Wise" => $sheet));
@@ -296,184 +258,191 @@ include(DIR_URL . "includes/sidebar.php");
       </div>
     </div>
 
+    <?php if (count($reportDates) > 0) { $sno = 1; $expenseSno = 1; foreach ($reportDates as $date) {
+      $billGroup = isset($billGroups[$date]) ? $billGroups[$date] : array("rows" => array(), "totals" => $emptyBillTotals);
+      $expenseGroup = isset($expenseGroups[$date]) ? $expenseGroups[$date] : array("rows" => array(), "totals" => $emptyExpenseTotals);
+    ?>
     <div class="card">
       <div class="card-body">
-        <h5 class="card-title">Sales</h5>
-        <div class="table-responsive">
-          <table class="table table-striped table-sm">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th class="text-end">Bills</th>
-                <th class="text-end">Sales Amount</th>
-                <th class="text-end">Sales Return Amount</th>
-                <th class="text-end">Qty</th>
-                <th class="text-end">Bill Amount</th>
-                <th class="text-end">Cash</th>
-                <th class="text-end">Card</th>
-                <th class="text-end">UPI</th>
-                <th class="text-end">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              <?php if (count($rows) > 0) { foreach ($rows as $row) {
-                $payTotal = (float) $row["pay_cash"] + (float) $row["pay_card"] + (float) $row["pay_upi"];
-              ?>
-                <tr>
-                  <td><?php echo purchase_h(date("d-m-Y", strtotime($row["bill_date"]))); ?></td>
-                  <td class="text-end"><?php echo (int) $row["bills"]; ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["sale_amount"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["return_amount"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_qty($row["qty"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["bill_amount"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["pay_cash"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["pay_card"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["pay_upi"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($payTotal)); ?></td>
-                </tr>
-              <?php } } else { ?>
-                <tr><td colspan="10" class="text-center">No sales for this filter</td></tr>
-              <?php } ?>
-            </tbody>
-            <?php if (count($rows) > 0) { ?>
-            <tfoot>
-              <tr>
-                <th>Total</th>
-                <th class="text-end"><?php echo (int) $totals["bills"]; ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($totals["sale"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($totals["return"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_qty($totals["qty"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($totals["bill"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($totals["cash"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($totals["card"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($totals["upi"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($totals["pay"])); ?></th>
-              </tr>
-            </tfoot>
-            <?php } ?>
-          </table>
+        <h5 class="card-title"><?php echo purchase_h(date("d-m-Y", strtotime($date))); ?></h5>
+        <div class="row g-3">
+          <div class="col-lg-7">
+            <h6>Sales</h6>
+            <div class="table-responsive">
+              <table class="table table-striped table-sm">
+                <thead>
+                  <tr>
+                    <th>S.No.</th>
+                    <th>Bill No.</th>
+                    <th>Bill Date</th>
+                    <th>Customer Name</th>
+                    <th class="text-end">Sales Amount</th>
+                    <th class="text-end">Sales Return Amount</th>
+                    <th class="text-end">Qty</th>
+                    <th class="text-end">Bill Amount</th>
+                    <th class="text-end">Cash</th>
+                    <th class="text-end">Card</th>
+                    <th class="text-end">UPI</th>
+                    <th class="text-end">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php if (count($billGroup["rows"]) > 0) { foreach ($billGroup["rows"] as $row) {
+                    $payTotal = (float) $row["pay_cash"] + (float) $row["pay_card"] + (float) $row["pay_upi"];
+                  ?>
+                  <tr>
+                    <td><?php echo $sno++; ?></td>
+                    <td><a href="sales-entry.php?id=<?php echo (int) $row["id"]; ?>"><?php echo purchase_h($row["bill_no"]); ?></a></td>
+                    <td><?php echo purchase_h(date("d-m-Y", strtotime($row["bill_date"]))); ?></td>
+                    <td><?php echo purchase_h($row["customer_name"]); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($row["sale_amount"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($row["return_amount"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_qty($row["qty"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($row["bill_amount"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($row["pay_cash"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($row["pay_card"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($row["pay_upi"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($payTotal)); ?></td>
+                  </tr>
+                  <?php } } else { ?>
+                    <tr><td colspan="12" class="text-center">No bills for this date</td></tr>
+                  <?php } ?>
+                </tbody>
+                <?php if (count($billGroup["rows"]) > 0) { $day = $billGroup["totals"]; ?>
+                <tfoot>
+                  <tr>
+                    <th colspan="4">Day Total</th>
+                    <th class="text-end"><?php echo purchase_h(report_money($day["sale"])); ?></th>
+                    <th class="text-end"><?php echo purchase_h(report_money($day["return"])); ?></th>
+                    <th class="text-end"><?php echo purchase_h(report_qty($day["qty"])); ?></th>
+                    <th class="text-end"><?php echo purchase_h(report_money($day["bill"])); ?></th>
+                    <th class="text-end"><?php echo purchase_h(report_money($day["cash"])); ?></th>
+                    <th class="text-end"><?php echo purchase_h(report_money($day["card"])); ?></th>
+                    <th class="text-end"><?php echo purchase_h(report_money($day["upi"])); ?></th>
+                    <th class="text-end"><?php echo purchase_h(report_money($day["pay"])); ?></th>
+                  </tr>
+                </tfoot>
+                <?php } ?>
+              </table>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <h6>Expenses</h6>
+            <div class="table-responsive">
+              <table class="table table-striped table-sm">
+                <thead>
+                  <tr>
+                    <th>S.No.</th>
+                    <th>Voucher No.</th>
+                    <th>Date</th>
+                    <th>Expense Name</th>
+                    <th>Particulars</th>
+                    <th class="text-end">Cash</th>
+                    <th class="text-end">Bank</th>
+                    <th class="text-end">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php if (count($expenseGroup["rows"]) > 0) { foreach ($expenseGroup["rows"] as $row) { ?>
+                  <tr>
+                    <td><?php echo $expenseSno++; ?></td>
+                    <td><a href="../payments/payment-entry.php?id=<?php echo (int) $row["id"]; ?>"><?php echo purchase_h($row["voucher_no"]); ?></a></td>
+                    <td><?php echo purchase_h(date("d-m-Y", strtotime($row["pay_date"]))); ?></td>
+                    <td><?php echo purchase_h($row["expense_name"]); ?></td>
+                    <td><?php echo purchase_h($row["particulars"]); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($row["pay_cash"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($row["pay_bank"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($row["pay_total"])); ?></td>
+                  </tr>
+                  <?php } } else { ?>
+                    <tr><td colspan="8" class="text-center">No expenses for this date</td></tr>
+                  <?php } ?>
+                </tbody>
+                <?php if (count($expenseGroup["rows"]) > 0) { $day = $expenseGroup["totals"]; ?>
+                <tfoot>
+                  <tr>
+                    <th colspan="5">Day Total</th>
+                    <th class="text-end"><?php echo purchase_h(report_money($day["cash"])); ?></th>
+                    <th class="text-end"><?php echo purchase_h(report_money($day["bank"])); ?></th>
+                    <th class="text-end"><?php echo purchase_h(report_money($day["total"])); ?></th>
+                  </tr>
+                </tfoot>
+                <?php } ?>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-
+    <?php } ?>
     <div class="card">
       <div class="card-body">
-        <h5 class="card-title">Expenses</h5>
-        <div class="table-responsive">
-          <table class="table table-striped table-sm">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th class="text-end">Cash</th>
-                <th class="text-end">Bank</th>
-                <th class="text-end">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              <?php if (count($expenseRows) > 0) { foreach ($expenseRows as $row) { ?>
-                <tr>
-                  <td><?php echo purchase_h(date("d-m-Y", strtotime($row["pay_date"]))); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["pay_cash"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["pay_bank"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["pay_total"])); ?></td>
-                </tr>
-              <?php } } else { ?>
-                <tr><td colspan="4" class="text-center">No expenses for this filter</td></tr>
-              <?php } ?>
-            </tbody>
-            <?php if (count($expenseRows) > 0) { ?>
-            <tfoot>
-              <tr>
-                <th>Total</th>
-                <th class="text-end"><?php echo purchase_h(report_money($expenseTotals["cash"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($expenseTotals["bank"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($expenseTotals["total"])); ?></th>
-              </tr>
-            </tfoot>
-            <?php } ?>
-          </table>
+        <h5 class="card-title">Grand Total</h5>
+        <div class="row g-3">
+          <div class="col-lg-7">
+            <div class="table-responsive">
+              <table class="table table-sm mb-0">
+                <thead>
+                  <tr>
+                    <th>Sales</th>
+                    <th class="text-end">Sales Amount</th>
+                    <th class="text-end">Sales Return Amount</th>
+                    <th class="text-end">Qty</th>
+                    <th class="text-end">Bill Amount</th>
+                    <th class="text-end">Cash</th>
+                    <th class="text-end">Card</th>
+                    <th class="text-end">UPI</th>
+                    <th class="text-end">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th>Total</th>
+                    <td class="text-end"><?php echo purchase_h(report_money($billTotals["sale"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($billTotals["return"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_qty($billTotals["qty"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($billTotals["bill"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($billTotals["cash"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($billTotals["card"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($billTotals["upi"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($billTotals["pay"])); ?></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="table-responsive">
+              <table class="table table-sm mb-0">
+                <thead>
+                  <tr>
+                    <th>Expenses</th>
+                    <th class="text-end">Cash</th>
+                    <th class="text-end">Bank</th>
+                    <th class="text-end">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th>Total</th>
+                    <td class="text-end"><?php echo purchase_h(report_money($expenseTotals["cash"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($expenseTotals["bank"])); ?></td>
+                    <td class="text-end"><?php echo purchase_h(report_money($expenseTotals["total"])); ?></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-
+    <?php } else { ?>
     <div class="card">
       <div class="card-body">
-        <h5 class="card-title">Bills</h5>
-        <div class="table-responsive">
-          <table class="table table-striped table-sm">
-            <thead>
-              <tr>
-                <th>S.No.</th>
-                <th>Bill No.</th>
-                <th>Bill Date</th>
-                <th>Customer Name</th>
-                <th class="text-end">Sales Amount</th>
-                <th class="text-end">Sales Return Amount</th>
-                <th class="text-end">Qty</th>
-                <th class="text-end">Bill Amount</th>
-                <th class="text-end">Cash</th>
-                <th class="text-end">Card</th>
-                <th class="text-end">UPI</th>
-                <th class="text-end">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              <?php if (count($billGroups) > 0) { $sno = 1; foreach ($billGroups as $date => $group) { ?>
-                <tr>
-                  <th colspan="12"><?php echo purchase_h(date("d-m-Y", strtotime($date))); ?></th>
-                </tr>
-                <?php foreach ($group["rows"] as $row) {
-                  $payTotal = (float) $row["pay_cash"] + (float) $row["pay_card"] + (float) $row["pay_upi"];
-                ?>
-                <tr>
-                  <td><?php echo $sno++; ?></td>
-                  <td><a href="sales-entry.php?id=<?php echo (int) $row["id"]; ?>"><?php echo purchase_h($row["bill_no"]); ?></a></td>
-                  <td><?php echo purchase_h(date("d-m-Y", strtotime($row["bill_date"]))); ?></td>
-                  <td><?php echo purchase_h($row["customer_name"]); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["sale_amount"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["return_amount"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_qty($row["qty"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["bill_amount"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["pay_cash"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["pay_card"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row["pay_upi"])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($payTotal)); ?></td>
-                </tr>
-                <?php } $day = $group["totals"]; ?>
-                <tr>
-                  <th colspan="4">Day Total</th>
-                  <th class="text-end"><?php echo purchase_h(report_money($day["sale"])); ?></th>
-                  <th class="text-end"><?php echo purchase_h(report_money($day["return"])); ?></th>
-                  <th class="text-end"><?php echo purchase_h(report_qty($day["qty"])); ?></th>
-                  <th class="text-end"><?php echo purchase_h(report_money($day["bill"])); ?></th>
-                  <th class="text-end"><?php echo purchase_h(report_money($day["cash"])); ?></th>
-                  <th class="text-end"><?php echo purchase_h(report_money($day["card"])); ?></th>
-                  <th class="text-end"><?php echo purchase_h(report_money($day["upi"])); ?></th>
-                  <th class="text-end"><?php echo purchase_h(report_money($day["pay"])); ?></th>
-                </tr>
-              <?php } } else { ?>
-                <tr><td colspan="12" class="text-center">No bills for this filter</td></tr>
-              <?php } ?>
-            </tbody>
-            <?php if (count($billGroups) > 0) { ?>
-            <tfoot>
-              <tr>
-                <th colspan="4">Total</th>
-                <th class="text-end"><?php echo purchase_h(report_money($billTotals["sale"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($billTotals["return"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_qty($billTotals["qty"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($billTotals["bill"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($billTotals["cash"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($billTotals["card"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($billTotals["upi"])); ?></th>
-                <th class="text-end"><?php echo purchase_h(report_money($billTotals["pay"])); ?></th>
-              </tr>
-            </tfoot>
-            <?php } ?>
-          </table>
-        </div>
+        <p class="mb-0 text-center">No bills or expenses for this filter</p>
       </div>
     </div>
+    <?php } ?>
   </section>
 </main>
 
