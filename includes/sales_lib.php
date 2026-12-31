@@ -297,12 +297,16 @@ function sales_price_lines($con, $rawLines, $lineType, $local, $salesId = 0) {
     return array("ok" => true, "lines" => $resolved);
 }
 
-function sales_finish_side($lines, $discountPercent, $others, $local) {
+function sales_rupee($value) {
+    return purchase_money(round((float) $value, 0));
+}
+
+function sales_finish_side($lines, $discountPercent, $others, $local, $roundGross = false) {
     $gross = 0.0;
     foreach ($lines as $line) {
         $gross += (float) $line["amount"];
     }
-    $grossMoney = purchase_money($gross);
+    $grossMoney = $roundGross ? sales_rupee($gross) : purchase_money($gross);
     $percent = purchase_money($discountPercent);
     if ($percent === null || (float) $percent < 0 || (float) $percent > 100) {
         return array("ok" => false, "error" => "Discount percent must be between 0 and 100");
@@ -311,9 +315,10 @@ function sales_finish_side($lines, $discountPercent, $others, $local) {
     if ($othersMoney === null) {
         return array("ok" => false, "error" => "Others amount is not a number");
     }
-    $discount = purchase_money((float) $grossMoney * (float) $percent / 100);
-    if ((float) $discount > (float) $grossMoney) {
-        $discount = $grossMoney;
+    $discount = sales_rupee((float) $grossMoney * (float) $percent / 100);
+    $discountCap = $roundGross ? (float) $grossMoney : floor((float) $grossMoney);
+    if ((float) $discount > $discountCap) {
+        $discount = purchase_money($discountCap);
     }
     $shares = sales_allocate($lines, $discount);
     $taxable = 0.0;
@@ -346,7 +351,7 @@ function sales_finish_side($lines, $discountPercent, $others, $local) {
         $sgst += (float) $tax["sgst"];
         $igst += (float) $tax["igst"];
     }
-    $amount = purchase_money((float) $grossMoney - (float) $discount + (float) $othersMoney);
+    $amount = sales_rupee((float) $grossMoney - (float) $discount + (float) $othersMoney);
     return array(
         "ok" => true,
         "lines" => $lines,
@@ -420,7 +425,8 @@ function sales_save($con, $post) {
         $saleBuilt["lines"],
         $salePercent,
         isset($post["sale_others"]) ? $post["sale_others"] : "0",
-        $local
+        $local,
+        false
     );
     if (!$saleSide["ok"]) {
         return $saleSide;
@@ -429,13 +435,14 @@ function sales_save($con, $post) {
         $returnBuilt["lines"],
         $returnPercent,
         isset($post["return_others"]) ? $post["return_others"] : "0",
-        $local
+        $local,
+        true
     );
     if (!$returnSide["ok"]) {
         return $returnSide;
     }
 
-    $billAmount = purchase_money((float) $saleSide["amount"] - (float) $returnSide["amount"]);
+    $billAmount = sales_rupee((float) $saleSide["amount"] - (float) $returnSide["amount"]);
     $payments = array();
     $paid = 0.0;
     foreach (array("cash", "card", "upi") as $mode) {
@@ -444,6 +451,10 @@ function sales_save($con, $post) {
         if ($amount === null) {
             return array("ok" => false, "error" => "Payment amounts must be numbers");
         }
+        if ((float) $amount < 0 || (float) $amount != round((float) $amount, 0)) {
+            return array("ok" => false, "error" => "Cash, card, and UPI must be whole numbers of 0 or more");
+        }
+        $amount = sales_rupee($amount);
         $payments[$mode] = $amount;
         $paid += (float) $amount;
     }

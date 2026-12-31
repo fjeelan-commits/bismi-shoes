@@ -294,15 +294,15 @@ include(DIR_URL . "includes/sidebar.php");
               <div class="row g-2">
                 <div class="col-md-4">
                   <label class="form-label" for="pay_cash">Cash</label>
-                  <input type="number" step="0.01" name="pay_cash" id="pay_cash" class="form-control" value="<?php echo sales_h($state["pay_cash"]); ?>">
+                  <input type="number" min="0" step="1" name="pay_cash" id="pay_cash" class="form-control" value="<?php echo sales_h($state["pay_cash"]); ?>">
                 </div>
                 <div class="col-md-4">
                   <label class="form-label" for="pay_card">Card</label>
-                  <input type="number" step="0.01" name="pay_card" id="pay_card" class="form-control" value="<?php echo sales_h($state["pay_card"]); ?>">
+                  <input type="number" min="0" step="1" name="pay_card" id="pay_card" class="form-control" value="<?php echo sales_h($state["pay_card"]); ?>">
                 </div>
                 <div class="col-md-4">
                   <label class="form-label" for="pay_upi">UPI</label>
-                  <input type="number" step="0.01" name="pay_upi" id="pay_upi" class="form-control" value="<?php echo sales_h($state["pay_upi"]); ?>">
+                  <input type="number" min="0" step="1" name="pay_upi" id="pay_upi" class="form-control" value="<?php echo sales_h($state["pay_upi"]); ?>">
                 </div>
               </div>
             </div>
@@ -323,7 +323,7 @@ include(DIR_URL . "includes/sidebar.php");
                 </tr>
                 <tr>
                   <th>Sale discount</th>
-                  <td><input type="number" min="0" step="0.01" id="sale_discount_amount" class="form-control form-control-sm text-end" value="0.00"></td>
+                  <td><input type="number" min="0" step="1" id="sale_discount_amount" class="form-control form-control-sm text-end" value="0"></td>
                 </tr>
                 <tr>
                   <th>Sale others</th>
@@ -331,11 +331,11 @@ include(DIR_URL . "includes/sidebar.php");
                 </tr>
                 <tr>
                   <th>Sales amount</th>
-                  <td id="saleAmount" class="text-end">0.00</td>
+                  <td id="saleAmount" class="text-end">0</td>
                 </tr>
                 <tr>
                   <th>Return total</th>
-                  <td id="returnGross" class="text-end">0.00</td>
+                  <td id="returnGross" class="text-end">0</td>
                 </tr>
                 <tr>
                   <th>Return discount %</th>
@@ -343,7 +343,7 @@ include(DIR_URL . "includes/sidebar.php");
                 </tr>
                 <tr>
                   <th>Return discount</th>
-                  <td><input type="number" min="0" step="0.01" id="return_discount_amount" class="form-control form-control-sm text-end" value="0.00"></td>
+                  <td><input type="number" min="0" step="1" id="return_discount_amount" class="form-control form-control-sm text-end" value="0"></td>
                 </tr>
                 <tr>
                   <th>Return others</th>
@@ -351,11 +351,11 @@ include(DIR_URL . "includes/sidebar.php");
                 </tr>
                 <tr>
                   <th>Return amount</th>
-                  <td id="returnAmount" class="text-end">0.00</td>
+                  <td id="returnAmount" class="text-end">0</td>
                 </tr>
                 <tr>
                   <th>Bill amount</th>
-                  <td id="billAmount" class="text-end fw-bold">0.00</td>
+                  <td id="billAmount" class="text-end fw-bold">0</td>
                 </tr>
               </table>
               <div id="billNote" class="small mb-2"></div>
@@ -403,6 +403,6 @@ document.getElementById("sales_return_bill").addEventListener("change", function
 });
 </script>
 <script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=1"></script>
-<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=5"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=6"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>
