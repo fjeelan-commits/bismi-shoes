@@ -110,7 +110,7 @@
   min: "1"
 }));
     appendCell(tr, input("js-amount text-end", null, data.amount || "", { readOnly: true }));
-    appendCell(tr, input("js-discount text-end", fieldName(group, index, "discount_percent"), data.discount_percent != null && data.discount_percent !== "" ? data.discount_percent : "0", {
+    appendCell(tr, input("js-discount text-end", fieldName(group, index, "discount_amount"), data.discount_amount != null && data.discount_amount !== "" ? data.discount_amount : "0", {
       type: "number",
       step: "0.01",
       min: "0"
@@ -200,7 +200,7 @@
     return { taxable: taxable, cgst: 0, sgst: 0, igst: gst };
   }
 
-  function lineDiscountPercent(row) {
+  function lineDiscountAmount(row) {
     var raw = valueOf(row, ".js-discount");
     if (raw === "") {
       return 0;
@@ -216,20 +216,13 @@
       var amount = 0;
       var selling = money(valueOf(row, ".js-selling"));
       var qty = money(valueOf(row, ".js-qty"));
-      var discPct = lineDiscountPercent(row);
-      if (valueOf(row, ".js-item-id") !== "" && (discPct < 0 || discPct > 99)) {
+      var discAmt = lineDiscountAmount(row);
+      var gross = money(selling * qty);
+      if (valueOf(row, ".js-item-id") !== "" && (discAmt < 0 || (discAmt >= gross && (gross > 0 || discAmt > 0)))) {
         lineDiscountInvalid = true;
       }
       if (valueOf(row, ".js-selling") !== "" && valueOf(row, ".js-qty") !== "") {
-        var gross = money(selling * qty);
-        var usedPct = discPct;
-        if (usedPct < 0) {
-          usedPct = 0;
-        }
-        if (usedPct > 99) {
-          usedPct = 99;
-        }
-        amount = money(gross - money(gross * usedPct / 100));
+        amount = money(gross - discAmt);
         setText(row, ".js-amount", moneyText(amount));
       } else {
         setText(row, ".js-amount", "");
@@ -327,15 +320,9 @@
       if (valueOf(row, ".js-item-id") === "" || qty <= 0 || valueOf(row, ".js-selling") === "" || valueOf(row, ".js-qty") === "") {
         continue;
       }
-      var discPct = lineDiscountPercent(row);
-      if (discPct < 0) {
-        discPct = 0;
-      }
-      if (discPct > 99) {
-        discPct = 99;
-      }
+      var discAmt = lineDiscountAmount(row);
       var lineGross = money(selling * qty);
-      gross = money(gross + money(lineGross - money(lineGross * discPct / 100)));
+      gross = money(gross + money(lineGross - discAmt));
     }
     return gross;
   }
@@ -412,7 +399,7 @@
     var hasLine = sale.count + returned.count > 0;
     var matched = moneyText(paid) === moneyText(bill);
     if (lineDiscountInvalid) {
-      note.textContent = "Line discount percent must be between 0 and 99.";
+      note.textContent = "Line discount amount must be less than the selling amount.";
       note.className = "small text-danger mb-2";
     } else if (!hasLine) {
       note.textContent = "Add a sales or sales return line.";
