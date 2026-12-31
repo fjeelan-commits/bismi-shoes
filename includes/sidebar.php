@@ -4,7 +4,7 @@
     $masterType = isset($_GET['type']) ? $_GET['type'] : '';
     $masterPages = array('supplier-master.php', 'customer-master.php', 'salesman-master.php', 'name-master.php', 'addless-master.php', 'item-master.php', 'expense-master.php', 'receipt-master.php');
     $mastersOpen = in_array($currentPage, $masterPages, true);
-    $purchaseOpen = in_array($currentPage, array('purchase-entry.php', 'purchase-list.php', 'purchase-print.php'), true);
+    $purchaseOpen = in_array($currentPage, array('purchase-entry.php', 'purchase-list.php', 'purchase-print.php', 'purchase-return-entry.php', 'purchase-return-list.php', 'purchase-return-print.php'), true);
     $salesOpen = in_array($currentPage, array('sales-entry.php', 'sales-list.php', 'sales-print.php', 'day-wise-reports.php'), true);
     $paymentOpen = in_array($currentPage, array('payment-entry.php', 'payment-list.php', 'payment-print.php', 'payment-ledger.php'), true);
     $receiptOpen = in_array($currentPage, array('receipt-entry.php', 'receipt-list.php', 'receipt-print.php'), true);
@@ -98,14 +98,19 @@
               <i class="bi bi-circle"></i><span>Purchase Entry</span>
             </a>
           </li>
-          <!-- <li>
-            <a href="forms-layouts.html">
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/purchase/purchase-return-entry.php" class="<?php echo $currentPage === 'purchase-return-entry.php' ? 'active' : ''; ?>">
               <i class="bi bi-circle"></i><span>Purchase Return</span>
             </a>
-          </li> -->
+          </li>
           <li>
             <a href="<?php echo BASE_URL; ?>pages/purchase/purchase-list.php" class="<?php echo ($currentPage === 'purchase-list.php' || $currentPage === 'purchase-print.php') ? 'active' : ''; ?>">
               <i class="bi bi-circle"></i><span>Reports</span>
+            </a>
+          </li>
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/purchase/purchase-return-list.php" class="<?php echo ($currentPage === 'purchase-return-list.php' || $currentPage === 'purchase-return-print.php') ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>Return Reports</span>
             </a>
           </li>
         </ul>
