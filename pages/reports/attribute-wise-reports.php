@@ -150,7 +150,7 @@ if ($reportFrom !== "") {
             $note = "Stock is the quantity on hand now. Dates, supplier, and customer apply to Purchase and Sales.";
         }
         $where = attribute_where($columns, $filters, $qty, "ROUND(st.qty_on_hand, 2) = ROUND(?, 2)", $types, $params);
-        $sql = "SELECT im.barcode AS doc_no, NULL AS doc_date, '' AS party, 'Stock' AS line_label,
+        $sql = "SELECT im.barcode AS doc_no, NULL AS doc_date, '' AS party, 'Stock' AS line_label, im.picture,
             b.name AS brand, p.name AS product, a.name AS article, c.name AS color, cat.name AS category,
             s.name AS size, h.name AS hsn, t.name AS tax, m.name AS mrp, st.qty_on_hand AS qty, im.cost, im.cost AS amount
             FROM stock st
@@ -177,6 +177,87 @@ if ($reportFrom !== "") {
         $rows[] = $row;
     }
 }
+
+if (isset($_GET["download"]) && $ran) {
+    $header = array("S.No.");
+    if ($reportFrom === "stock") {
+        $header[] = "Picture";
+        $header[] = "Barcode";
+    } else {
+        $header[] = $reportFrom === "purchase" ? "GRN" : "Bill No.";
+        $header[] = "Date";
+        $header[] = $reportFrom === "purchase" ? "Supplier Name" : "Customer Name";
+    }
+    $header = array_merge($header, array("Type", "Brand", "Product", "Article", "Color", "Category", "Size", "HSN", "Tax", "MRP", "QTY", $reportFrom === "sales" ? "Selling Price" : "Cost"));
+    if ($reportFrom !== "stock") {
+        $header[] = "Amount";
+    }
+    $sheet = array($header);
+    $pictures = array();
+    $sno = 1;
+    $qtyTotal = 0.0;
+    $amountTotal = 0.0;
+    foreach ($rows as $row) {
+        $qtyTotal += (float) $row["qty"];
+        $amountTotal += (float) $row["amount"];
+        $line = array($sno++);
+        if ($reportFrom === "stock") {
+            $line[] = "";
+            $line[] = $row["doc_no"];
+        } else {
+            $line[] = $row["doc_no"];
+            $line[] = $row["doc_date"];
+            $line[] = $row["party"];
+        }
+        $line[] = $row["line_label"];
+        $line[] = $row["brand"];
+        $line[] = $row["product"];
+        $line[] = $row["article"];
+        $line[] = $row["color"];
+        $line[] = $row["category"];
+        $line[] = $row["size"];
+        $line[] = $row["hsn"];
+        $line[] = $row["tax"];
+        $line[] = $row["mrp"];
+        $line[] = (float) $row["qty"];
+        $line[] = (float) $row["cost"];
+        if ($reportFrom !== "stock") {
+            $line[] = (float) $row["amount"];
+        }
+        $sheet[] = $line;
+        if ($reportFrom === "stock" && item_picture_exists($row["picture"])) {
+            $pictures[count($sheet) - 1] = item_picture_dir() . $row["picture"];
+        }
+    }
+    if (count($rows) > 0) {
+        $totalRow = array_fill(0, count($header), "");
+        $totalRow[0] = "Total";
+        $qtyIndex = $reportFrom === "stock" ? 13 : 14;
+        $totalRow[$qtyIndex] = $qtyTotal;
+        if ($reportFrom !== "stock") {
+            $totalRow[$qtyIndex + 2] = $amountTotal;
+        }
+        $sheet[] = $totalRow;
+    }
+    $stamp = ($from !== "" ? $from : "start") . "_to_" . ($to !== "" ? $to : "end");
+    if ($reportFrom === "stock") {
+        report_xlsx("AttributeWise_stock_" . $stamp . ".xlsx", "Attribute Wise", $sheet, $pictures, 1);
+    }
+    report_xls("AttributeWise_" . $reportFrom . "_" . $stamp . ".xls", array("Attribute Wise" => $sheet));
+}
+$excelParams = array(
+    "from" => $from,
+    "to" => $to,
+    "report_from" => $reportFrom,
+    "supplier_name" => $supplierName,
+    "customer_name" => $customerName,
+    "qty" => $qtyRaw,
+    "download" => "1",
+);
+foreach ($filters as $key => $value) {
+    $excelParams[$key] = $value;
+}
+$excelQuery = http_build_query($excelParams);
 
 $lookupFields = array(
     "supplier_name" => array("label" => "Supplier Name", "type" => "supplier"),
@@ -271,8 +352,11 @@ include(DIR_URL . "includes/sidebar.php");
     
               </div>
               
-              <div class="col-12">
+              <div class="col-12 d-flex gap-2">
                 <button class="btn btn-primary" type="submit">Show</button>
+                <?php if ($ran) { ?>
+                  <a class="btn btn-outline-primary" href="attribute-wise-reports.php?<?php echo purchase_h($excelQuery); ?>">Excel</a>
+                <?php } ?>
               </div>
             </div>
     

@@ -3,6 +3,7 @@ ob_start();
 include("../../config/config.php");
 include(DIR_URL . "database/dbConnection.php");
 include(DIR_URL . "includes/purchase_lib.php");
+include(DIR_URL . "includes/report_lib.php");
 purchase_require_login();
 
 $error = "";
@@ -66,6 +67,24 @@ $stmt = $con->prepare($sql);
 purchase_bind($stmt, $types, $params);
 $stmt->execute();
 $list = $stmt->get_result();
+if (isset($_GET["download"])) {
+    $sheet = array(array("GRN", "GRN Date", "Supplier", "Invoice No.", "Invoice Date", "Net Amount"));
+    if ($list) {
+        while ($row = $list->fetch_assoc()) {
+            $sheet[] = array(
+                $row["grn"],
+                $row["grn_date"],
+                $row["supplier_name"],
+                $row["invoice_no"],
+                $row["invoice_date"],
+                (float) $row["net_amount"],
+            );
+        }
+    }
+    $stamp = ($from !== "" ? $from : "start") . "_to_" . ($to !== "" ? $to : "end");
+    report_xls("Purchases_" . $stamp . ".xls", array("Purchases" => $sheet));
+}
+$excelQuery = http_build_query(array("from" => $from, "to" => $to, "supplier_id" => $supplierId, "download" => "1"));
 $suppliers = $con->query("SELECT supp_id, supplier_name FROM supplier_master ORDER BY supplier_name");
 
 include(DIR_URL . "includes/header.php");
@@ -122,8 +141,9 @@ include(DIR_URL . "includes/sidebar.php");
               <?php } } ?>
             </select>
           </div>
-          <div class="col-md-2 d-flex align-items-end">
+          <div class="col-md-2 d-flex align-items-end gap-2">
             <button class="btn btn-primary" type="submit">Show</button>
+            <a class="btn btn-outline-primary" href="purchase-list.php?<?php echo purchase_h($excelQuery); ?>">Excel</a>
           </div>
         </form>
       </div>

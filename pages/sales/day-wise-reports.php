@@ -65,6 +65,40 @@ if ($list) {
     }
 }
 
+if (isset($_GET["download"])) {
+    $sheet = array(array("S.No.", "Bill No.", "Bill Date", "Customer Name", "Sales Amount", "Sales Return Amount", "Qty", "Bill Amount", "Cash", "Card", "UPI", "Total"));
+    $sno = 1;
+    foreach ($rows as $row) {
+        $payTotal = (float) $row["pay_cash"] + (float) $row["pay_card"] + (float) $row["pay_upi"];
+        $sheet[] = array(
+            $sno++,
+            $row["bill_no"],
+            $row["bill_date"],
+            $row["customer_name"],
+            (float) $row["sale_amount"],
+            (float) $row["return_amount"],
+            (float) $row["qty"],
+            (float) $row["bill_amount"],
+            (float) $row["pay_cash"],
+            (float) $row["pay_card"],
+            (float) $row["pay_upi"],
+            $payTotal,
+        );
+    }
+    if (count($rows) > 0) {
+        $sheet[] = array("", "", "", "Total", $totals["sale"], $totals["return"], $totals["qty"], $totals["bill"], $totals["cash"], $totals["card"], $totals["upi"], $totals["pay"]);
+    }
+    $stamp = ($from !== "" ? $from : "start") . "_to_" . ($to !== "" ? $to : "end");
+    report_xls("DayWise_" . $stamp . ".xls", array("Day Wise" => $sheet));
+}
+$excelQuery = http_build_query(array(
+    "from" => $from,
+    "to" => $to,
+    "customer_id" => $customerId,
+    "customer_name" => $customerName,
+    "download" => "1",
+));
+
 include(DIR_URL . "includes/header.php");
 include(DIR_URL . "includes/navbar.php");
 include(DIR_URL . "includes/sidebar.php");
@@ -100,8 +134,9 @@ include(DIR_URL . "includes/sidebar.php");
             <input type="hidden" name="customer_id" id="customer_id" value="<?php echo (int) $customerId; ?>">
             <input type="text" class="form-control" id="customer_name" name="customer_name" value="<?php echo purchase_h($customerName); ?>" data-lookup="customer" data-lookup-label="Customers" data-id-target="customer_id" placeholder="Press F2" autocomplete="off">
           </div>
-          <div class="col-md-2 d-flex align-items-end">
+          <div class="col-md-2 d-flex align-items-end gap-2">
             <button class="btn btn-primary" type="submit">Show</button>
+            <a class="btn btn-outline-primary" href="day-wise-reports.php?<?php echo purchase_h($excelQuery); ?>">Excel</a>
           </div>
         </form>
         <p class="form-text mb-0 mt-2">Press F2 in Customer Name to pick from the customer list.</p>

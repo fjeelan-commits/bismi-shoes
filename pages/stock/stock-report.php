@@ -3,6 +3,7 @@ ob_start();
 include("../../config/config.php");
 include(DIR_URL . "database/dbConnection.php");
 include(DIR_URL . "includes/purchase_lib.php");
+include(DIR_URL . "includes/report_lib.php");
 purchase_require_login();
 
 $q = isset($_GET["q"]) ? trim($_GET["q"]) : "";
@@ -31,6 +32,29 @@ if ($q !== "") {
 }
 $stmt->execute();
 $list = $stmt->get_result();
+if (isset($_GET["download"])) {
+    $sheet = array(array("Barcode", "Brand", "Product", "Article", "Color", "Category", "Size", "HSN", "Tax", "MRP", "Cost", "Qty"));
+    if ($list) {
+        while ($row = $list->fetch_assoc()) {
+            $sheet[] = array(
+                $row["barcode"],
+                $row["brand"],
+                $row["product"],
+                $row["article"],
+                $row["color"],
+                $row["category"],
+                $row["size"],
+                $row["hsn"],
+                $row["tax"],
+                $row["mrp"],
+                (float) $row["cost"],
+                (float) $row["qty_on_hand"],
+            );
+        }
+    }
+    report_xls("Stock.xls", array("Stock" => $sheet));
+}
+$excelQuery = http_build_query(array("q" => $q, "download" => "1"));
 
 include(DIR_URL . "includes/header.php");
 include(DIR_URL . "includes/navbar.php");
@@ -55,8 +79,9 @@ include(DIR_URL . "includes/sidebar.php");
           <div class="col-md-4">
             <input type="text" class="form-control" name="q" value="<?php echo purchase_h($q); ?>" placeholder="Barcode, brand, product, or article">
           </div>
-          <div class="col-md-2">
+          <div class="col-md-3 d-flex align-items-end gap-2">
             <button class="btn btn-primary" type="submit">Search</button>
+            <a class="btn btn-outline-primary" href="stock-report.php?<?php echo purchase_h($excelQuery); ?>">Excel</a>
           </div>
         </form>
         <div class="table-responsive">

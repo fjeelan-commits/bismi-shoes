@@ -3,6 +3,7 @@ ob_start();
 include("../../config/config.php");
 include(DIR_URL . "database/dbConnection.php");
 include(DIR_URL . "includes/purchase_return_lib.php");
+include(DIR_URL . "includes/report_lib.php");
 purchase_require_login();
 
 $schemaError = purchase_return_ensure_schema($con);
@@ -70,7 +71,25 @@ if ($schemaError === "") {
     purchase_bind($stmt, $types, $params);
     $stmt->execute();
     $list = $stmt->get_result();
+    if (isset($_GET["download"])) {
+        $sheet = array(array("Return No.", "Return Date", "Supplier", "Debit Note No.", "Debit Note Date", "Net Amount"));
+        if ($list) {
+            while ($row = $list->fetch_assoc()) {
+                $sheet[] = array(
+                    $row["return_no"],
+                    $row["return_date"],
+                    $row["supplier_name"],
+                    (string) $row["debit_note_no"],
+                    (string) $row["debit_note_date"],
+                    (float) $row["net_amount"],
+                );
+            }
+        }
+        $stamp = ($from !== "" ? $from : "start") . "_to_" . ($to !== "" ? $to : "end");
+        report_xls("PurchaseReturns_" . $stamp . ".xls", array("Purchase Returns" => $sheet));
+    }
 }
+$excelQuery = http_build_query(array("from" => $from, "to" => $to, "supplier_id" => $supplierId, "download" => "1"));
 
 include(DIR_URL . "includes/header.php");
 include(DIR_URL . "includes/navbar.php");
@@ -126,8 +145,9 @@ include(DIR_URL . "includes/sidebar.php");
               <?php } } ?>
             </select>
           </div>
-          <div class="col-md-2 d-flex align-items-end">
+          <div class="col-md-2 d-flex align-items-end gap-2">
             <button class="btn btn-primary" type="submit">Show</button>
+            <a class="btn btn-outline-primary" href="purchase-return-list.php?<?php echo purchase_h($excelQuery); ?>">Excel</a>
           </div>
         </form>
       </div>

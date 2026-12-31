@@ -270,6 +270,187 @@ function report_xls($filename, $sheets) {
     exit;
 }
 
+function report_xlsx_col($index) {
+    $name = "";
+    $index = (int) $index + 1;
+    while ($index > 0) {
+        $index--;
+        $name = chr(65 + ($index % 26)) . $name;
+        $index = intdiv($index, 26);
+    }
+    return $name;
+}
+
+function report_xlsx_crc($data) {
+    return crc32($data) & 0xFFFFFFFF;
+}
+
+function report_zip_store($files) {
+    $now = getdate();
+    $dosTime = ($now["hours"] << 11) | ($now["minutes"] << 5) | intdiv($now["seconds"], 2);
+    $dosDate = (($now["year"] - 1980) << 9) | ($now["mon"] << 5) | $now["mday"];
+    $local = "";
+    $central = "";
+    $offset = 0;
+    foreach ($files as $name => $content) {
+        $name = str_replace("\\", "/", (string) $name);
+        $size = strlen($content);
+        $crc = report_xlsx_crc($content);
+        $nameLen = strlen($name);
+        $localHeader = pack("VvvvvvVVVvv", 0x04034b50, 20, 0, 0, $dosTime, $dosDate, $crc, $size, $size, $nameLen, 0) . $name;
+        $central .= pack("VvvvvvvVVVvvvvvVV", 0x02014b50, 20, 20, 0, 0, $dosTime, $dosDate, $crc, $size, $size, $nameLen, 0, 0, 0, 0, 0, $offset) . $name;
+        $local .= $localHeader . $content;
+        $offset += strlen($localHeader) + $size;
+    }
+    $count = count($files);
+    return $local . $central . pack("VvvvvVVv", 0x06054b50, 0, 0, $count, $count, strlen($central), $offset, 0);
+}
+
+function report_xlsx_bytes($sheetName, $rows, $pictures = array(), $pictureCol = 1) {
+    $sheetName = substr(preg_replace("/[\\\\\\/\\?\\*\\[\\]:]/", " ", (string) $sheetName), 0, 31);
+    if ($sheetName === "") {
+        $sheetName = "Sheet1";
+    }
+    $media = array();
+    $mediaByPath = array();
+    $anchors = array();
+    $pictureRows = array();
+    $imageTypes = array(
+        IMAGETYPE_JPEG => array("ext" => "jpg", "type" => "image/jpeg"),
+        IMAGETYPE_PNG => array("ext" => "png", "type" => "image/png"),
+        IMAGETYPE_GIF => array("ext" => "gif", "type" => "image/gif"),
+    );
+    foreach ($pictures as $rowIndex => $path) {
+        $rowIndex = (int) $rowIndex;
+        if ($rowIndex < 1 || !is_string($path) || !is_file($path)) {
+            continue;
+        }
+        $info = @getimagesize($path);
+        if (!$info || !isset($imageTypes[$info[2]])) {
+            continue;
+        }
+        $real = realpath($path);
+        if ($real === false) {
+            continue;
+        }
+        if (!isset($mediaByPath[$real])) {
+            $bytes = @file_get_contents($real);
+            if ($bytes === false || $bytes === "") {
+                continue;
+            }
+            $id = count($media) + 1;
+            $mediaByPath[$real] = $id;
+            $media[$id] = array(
+                "name" => "image" . $id . "." . $imageTypes[$info[2]]["ext"],
+                "type" => $imageTypes[$info[2]]["type"],
+                "ext" => $imageTypes[$info[2]]["ext"],
+                "bytes" => $bytes,
+            );
+        }
+        $anchors[] = array("row" => $rowIndex, "media" => $mediaByPath[$real]);
+        $pictureRows[$rowIndex] = true;
+    }
+
+    $sheet = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
+    $sheet .= "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">";
+    $sheet .= "<sheetViews><sheetView workbookViewId=\"0\"/></sheetViews>";
+    $sheet .= "<sheetFormatPr defaultRowHeight=\"15\"/>";
+    if (count($anchors) > 0) {
+        $col = (int) $pictureCol + 1;
+        $sheet .= "<cols><col min=\"" . $col . "\" max=\"" . $col . "\" width=\"12\" customWidth=\"1\"/></cols>";
+    }
+    $sheet .= "<sheetData>";
+    foreach ($rows as $rowIndex => $row) {
+        $excelRow = (int) $rowIndex + 1;
+        $height = isset($pictureRows[$rowIndex]) ? " ht=\"48\" customHeight=\"1\"" : "";
+        $sheet .= "<row r=\"" . $excelRow . "\"" . $height . ">";
+        $colIndex = 0;
+        foreach ($row as $cell) {
+            $ref = report_xlsx_col($colIndex) . $excelRow;
+            if (is_int($cell) || is_float($cell)) {
+                $value = is_float($cell) ? report_money($cell) : (string) $cell;
+                $sheet .= "<c r=\"" . $ref . "\"><v>" . $value . "</v></c>";
+            } else {
+                $sheet .= "<c r=\"" . $ref . "\" t=\"inlineStr\"><is><t>" . report_xml($cell) . "</t></is></c>";
+            }
+            $colIndex++;
+        }
+        $sheet .= "</row>";
+    }
+    $sheet .= "</sheetData>";
+    if (count($anchors) > 0) {
+        $sheet .= "<drawing r:id=\"rId1\"/>";
+    }
+    $sheet .= "</worksheet>";
+
+    $files = array(
+        "[Content_Types].xml" => "",
+        "_rels/.rels" => "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>",
+        "xl/workbook.xml" => "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"" . report_xml($sheetName) . "\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>",
+        "xl/_rels/workbook.xml.rels" => "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>",
+        "xl/styles.xml" => "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><fonts count=\"1\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts><fills count=\"1\"><fill><patternFill patternType=\"none\"/></fill></fills><borders count=\"1\"><border/></borders><cellStyleXfs count=\"1\"><xf/></cellStyleXfs><cellXfs count=\"1\"><xf/></cellXfs></styleSheet>",
+        "xl/worksheets/sheet1.xml" => $sheet,
+    );
+
+    $types = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">";
+    $types .= "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>";
+    $types .= "<Default Extension=\"xml\" ContentType=\"application/xml\"/>";
+    $types .= "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>";
+    $types .= "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>";
+    $types .= "<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>";
+    if (count($anchors) > 0) {
+        $seenExt = array();
+        foreach ($media as $item) {
+            if (!isset($seenExt[$item["ext"]])) {
+                $types .= "<Default Extension=\"" . $item["ext"] . "\" ContentType=\"" . $item["type"] . "\"/>";
+                $seenExt[$item["ext"]] = true;
+            }
+        }
+        $types .= "<Override PartName=\"/xl/drawings/drawing1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawing+xml\"/>";
+
+        $drawing = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
+        $drawing .= "<xdr:wsDr xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">";
+        $drawingRels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">";
+        $relForMedia = array();
+        $relId = 1;
+        foreach ($media as $id => $item) {
+            $relForMedia[$id] = "rId" . $relId;
+            $drawingRels .= "<Relationship Id=\"rId" . $relId . "\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"../media/" . $item["name"] . "\"/>";
+            $files["xl/media/" . $item["name"]] = $item["bytes"];
+            $relId++;
+        }
+        $drawingRels .= "</Relationships>";
+        $picId = 1;
+        foreach ($anchors as $anchor) {
+            $drawing .= "<xdr:oneCellAnchor>";
+            $drawing .= "<xdr:from><xdr:col>" . (int) $pictureCol . "</xdr:col><xdr:colOff>19050</xdr:colOff><xdr:row>" . (int) $anchor["row"] . "</xdr:row><xdr:rowOff>19050</xdr:rowOff></xdr:from>";
+            $drawing .= "<xdr:ext cx=\"571500\" cy=\"571500\"/>";
+            $drawing .= "<xdr:pic><xdr:nvPicPr><xdr:cNvPr id=\"" . $picId . "\" name=\"Picture " . $picId . "\"/><xdr:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></xdr:cNvPicPr></xdr:nvPicPr>";
+            $drawing .= "<xdr:blipFill><a:blip xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:embed=\"" . $relForMedia[$anchor["media"]] . "\"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>";
+            $drawing .= "<xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"571500\" cy=\"571500\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic>";
+            $drawing .= "<xdr:clientData/></xdr:oneCellAnchor>";
+            $picId++;
+        }
+        $drawing .= "</xdr:wsDr>";
+        $files["xl/drawings/drawing1.xml"] = $drawing;
+        $files["xl/drawings/_rels/drawing1.xml.rels"] = $drawingRels;
+        $files["xl/worksheets/_rels/sheet1.xml.rels"] = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing\" Target=\"../drawings/drawing1.xml\"/></Relationships>";
+    }
+    $types .= "</Types>";
+    $files["[Content_Types].xml"] = $types;
+    return report_zip_store($files);
+}
+
+function report_xlsx($filename, $sheetName, $rows, $pictures = array(), $pictureCol = 1) {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    header("Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    header("Content-Disposition: attachment; filename=\"" . $filename . "\"");
+    echo report_xlsx_bytes($sheetName, $rows, $pictures, $pictureCol);
+    exit;
+}
+
 function report_gstr1_sheets($con, $from, $to) {
     $company = report_company($con);
     $data = report_gstr1($con, $from, $to);

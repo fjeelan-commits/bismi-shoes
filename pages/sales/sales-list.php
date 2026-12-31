@@ -3,6 +3,7 @@ ob_start();
 include("../../config/config.php");
 include(DIR_URL . "database/dbConnection.php");
 include(DIR_URL . "includes/sales_lib.php");
+include(DIR_URL . "includes/report_lib.php");
 purchase_require_login();
 
 $error = "";
@@ -72,6 +73,26 @@ $stmt = $con->prepare($sql);
 purchase_bind($stmt, $types, $params);
 $stmt->execute();
 $list = $stmt->get_result();
+if (isset($_GET["download"])) {
+    $sheet = array(array("Bill No.", "Date", "Customer", "Salesman", "Cash", "Card", "UPI", "Bill Amount"));
+    if ($list) {
+        while ($row = $list->fetch_assoc()) {
+            $sheet[] = array(
+                $row["bill_no"],
+                $row["bill_date"],
+                $row["customer_name"],
+                $row["salesman_name"],
+                (float) $row["pay_cash"],
+                (float) $row["pay_card"],
+                (float) $row["pay_upi"],
+                (float) $row["bill_amount"],
+            );
+        }
+    }
+    $stamp = ($from !== "" ? $from : "start") . "_to_" . ($to !== "" ? $to : "end");
+    report_xls("Sales_" . $stamp . ".xls", array("Sales" => $sheet));
+}
+$excelQuery = http_build_query(array("from" => $from, "to" => $to, "customer_id" => $customerId, "download" => "1"));
 $customers = $con->query("SELECT cust_id, customer_name FROM customer_master ORDER BY customer_name");
 
 include(DIR_URL . "includes/header.php");
@@ -128,8 +149,9 @@ include(DIR_URL . "includes/sidebar.php");
               <?php } } ?>
             </select>
           </div>
-          <div class="col-md-2 d-flex align-items-end">
+          <div class="col-md-2 d-flex align-items-end gap-2">
             <button class="btn btn-primary" type="submit">Show</button>
+            <a class="btn btn-outline-primary" href="sales-list.php?<?php echo sales_h($excelQuery); ?>">Excel</a>
           </div>
         </form>
       </div>
