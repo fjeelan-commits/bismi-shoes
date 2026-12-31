@@ -112,7 +112,7 @@ include(DIR_URL . "includes/navbar.php");
 include(DIR_URL . "includes/sidebar.php");
 ?>
 
-<main id="main" class="main">
+<main id="main" class="main purchase-return-page">
   <div class="pagetitle d-flex justify-content-between align-items-center">
     <div>
       <h1><?php echo $state["locked_no"] ? "Edit Purchase Return" : "Purchase Return"; ?></h1>
@@ -124,7 +124,7 @@ include(DIR_URL . "includes/sidebar.php");
         </ol>
       </nav>
     </div>
-    <a class="btn btn-outline-secondary" href="purchase-return-list.php">Return list</a>
+    <a class="btn btn-outline-danger" href="purchase-return-list.php">Return list</a>
   </div>
 
   <section class="section">
@@ -252,7 +252,7 @@ include(DIR_URL . "includes/sidebar.php");
                 </div>
                 <ul class="mb-0">
                   <li>Choose a supplier, then scan a barcode and press Enter.</li>
-                  <li>F2 on Barcode lists items that are in stock.</li>
+                  <li>F2 on Barcode lists items that are in stock. F3 on Barcode filters those items by article.</li>
                   <li>Cost comes from the item. Amount is cost times quantity.</li>
                   <li>Return quantity cannot be more than the stock shown on the line.</li>
                   <li>Enter in Qty adds a new line.</li>
@@ -286,7 +286,7 @@ include(DIR_URL . "includes/sidebar.php");
                   </tbody>
                 </table>
                 <div id="matchNote" class="small mb-2"></div>
-                <button type="submit" name="save" id="saveReturn" class="btn btn-primary w-100" disabled>
+                <button type="submit" name="save" id="saveReturn" class="btn btn-danger w-100" disabled>
                   <i class="bi bi-save me-1"></i> Save Return
                 </button>
               </div>
@@ -298,7 +298,7 @@ include(DIR_URL . "includes/sidebar.php");
   </section>
 </main>
 
-<div id="lookupModal" class="lookup-modal" hidden>
+<div id="lookupModal" class="lookup-modal purchase-return-lookup" hidden>
   <div class="lookup-panel">
     <div class="d-flex justify-content-between align-items-center mb-2">
       <h5 id="lookupTitle" class="mb-0">Lookup</h5>
@@ -318,7 +318,7 @@ window.PURCHASE_RETURN_ENTRY = <?php echo json_encode(array(
     "masters" => array("brand", "product", "article", "color", "category", "size", "hsn", "tax", "mrp"),
 ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 </script>
-<script src="<?php echo BASE_URL; ?>assets/js/purchase-return-entry.js?v=1"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/purchase-return-entry.js?v=2"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>
 <style>
@@ -330,7 +330,8 @@ window.PURCHASE_RETURN_ENTRY = <?php echo json_encode(array(
   #itemTable thead th {
     position: sticky;
     top: 0;
-    background: #f8f9fa;
+    background: #9b2335;
+    color: #fff;
     z-index: 2;
   }
   #itemTable tbody td input {

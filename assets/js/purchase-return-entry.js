@@ -243,6 +243,7 @@
     lookupState = state;
     lookupTitle.textContent = state.title;
     lookupFilter.value = state.q || "";
+    lookupFilter.placeholder = state.search === "article" ? "Type article to filter" : "Type to filter";
     modal.hidden = false;
     lookupFilter.focus();
     runLookup();
@@ -262,6 +263,9 @@
     body.set("action", lookupState.action);
     body.set("q", lookupFilter.value.trim());
     body.set("return_id", String(cfg.state.return_id || 0));
+    if (lookupState.search) {
+      body.set("search", lookupState.search);
+    }
     if (lookupState.ledgerType) {
       body.set("ledger_type", lookupState.ledgerType);
     }
@@ -411,6 +415,7 @@
         openLookup({
           action: "itemmaster",
           title: "In-stock items",
+          search: "barcode",
           q: target.value.trim(),
           label: itemLabel,
           onPick: function (row) {
@@ -442,6 +447,18 @@
       event.preventDefault();
       if (target.id === "supplier_name") {
         openMaster(cfg.supplierForm);
+      } else if (target.classList.contains("js-barcode")) {
+        var articleRow = rowOf(target);
+        openLookup({
+          action: "itemmaster",
+          title: "In-stock items by article",
+          search: "article",
+          q: "",
+          label: itemLabel,
+          onPick: function (row) {
+            fillItem(articleRow, row);
+          }
+        });
       } else if (target.classList.contains("js-description") || target.classList.contains("js-add") || target.classList.contains("js-less")) {
         openMaster(cfg.addlessForm);
       }

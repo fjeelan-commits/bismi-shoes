@@ -66,7 +66,8 @@ if ($action === "addless") {
 
 if ($action === "itemmaster") {
     $q = isset($_POST["q"]) ? trim($_POST["q"]) : "";
-    $rows = purchase_return_lookup_items($con, $returnId, $q, true);
+    $search = isset($_POST["search"]) && $_POST["search"] === "article" ? "article" : "barcode";
+    $rows = purchase_return_lookup_items($con, $returnId, $q, true, $search);
     echo json_encode(array("ok" => true, "rows" => $rows));
     exit;
 }

@@ -504,12 +504,14 @@ function purchase_return_fetch($con, $returnId) {
     return $header;
 }
 
-function purchase_return_lookup_items($con, $returnId, $barcode, $like) {
+function purchase_return_lookup_items($con, $returnId, $barcode, $like, $search = "barcode") {
     $available = purchase_return_available_sql($returnId);
     $sql = purchase_return_item_select_sql();
     $sql = str_replace("COALESCE(st.qty_on_hand, 0) AS qty_on_hand", $available . " AS qty_on_hand", $sql);
+    $column = $search === "article" ? "a.name" : "im.barcode";
     if ($like) {
-        $stmt = $con->prepare($sql . " WHERE im.barcode LIKE ? AND " . $available . " > 0 ORDER BY im.barcode, im.id LIMIT 40");
+        $order = $search === "article" ? "a.name, im.barcode, im.id" : "im.barcode, im.id";
+        $stmt = $con->prepare($sql . " WHERE " . $column . " LIKE ? AND " . $available . " > 0 ORDER BY " . $order . " LIMIT 40");
         $pattern = "%" . $barcode . "%";
         $stmt->bind_param("s", $pattern);
     } else {
