@@ -1,6 +1,7 @@
 (function () {
   var activeIndex = 0;
   var lastKey = "";
+  var opener = null;
 
   function openModal() {
     var modals = document.querySelectorAll(".lookup-modal");
@@ -92,6 +93,39 @@
     }
     return target.tagName === "BUTTON" || target.tagName === "A" || target.tagName === "INPUT";
   }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "F2" && event.key !== "F3") {
+      return;
+    }
+    var target = event.target;
+    if (target && target.closest && !target.closest(".lookup-modal")) {
+      opener = target;
+    }
+  }, true);
+
+  document.addEventListener("click", function (event) {
+    var button = event.target && event.target.closest ? event.target.closest("#retrieveHold") : null;
+    if (button) {
+      opener = button;
+    }
+  }, true);
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") {
+      return;
+    }
+    var modal = openModal();
+    if (!modal || modal.id === "itemPictureModal") {
+      return;
+    }
+    var field = opener;
+    setTimeout(function () {
+      if (field && document.contains(field) && typeof field.focus === "function") {
+        field.focus();
+      }
+    }, 0);
+  }, true);
 
   document.addEventListener("keydown", function (event) {
     if (!openModal()) {
