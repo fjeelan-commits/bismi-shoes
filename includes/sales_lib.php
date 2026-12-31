@@ -419,7 +419,10 @@ function sales_save($con, $post) {
 
     $salePercent = sales_side_money($post, "sale_discount_percent");
     $returnPercent = sales_side_money($post, "return_discount_percent");
-    if ($salePercent === null || $returnPercent === null) {
+    if ($salePercent === null || (float) $salePercent < 0 || (float) $salePercent > 99) {
+        return array("ok" => false, "error" => "Sale discount percent must be between 0 and 99");
+    }
+    if ($returnPercent === null || (float) $returnPercent < 0 || (float) $returnPercent > 100) {
         return array("ok" => false, "error" => "Discount percent must be between 0 and 100");
     }
     $saleSide = sales_finish_side(
@@ -444,6 +447,12 @@ function sales_save($con, $post) {
     }
 
     $billAmount = sales_rupee((float) $saleSide["amount"] - (float) $returnSide["amount"]);
+    if ((float) $saleSide["discount_amount"] != round((float) $saleSide["discount_amount"], 0)) {
+        return array("ok" => false, "error" => "Sale discount must be a whole number");
+    }
+    if ((float) $saleSide["discount_amount"] > 0 && (float) $saleSide["discount_amount"] >= (float) $billAmount) {
+        return array("ok" => false, "error" => "Sale discount must be a whole number less than Bill amount");
+    }
     $payments = array();
     $paid = 0.0;
     foreach (array("cash", "card", "upi") as $mode) {

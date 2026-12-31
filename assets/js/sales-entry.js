@@ -19,6 +19,7 @@
   var saleDiscSource = "percent";
   var returnDiscSource = "percent";
   var lineDiscountInvalid = false;
+  var saleHeaderInvalid = false;
 
   function money(value) {
     var number = parseFloat(value);
@@ -249,7 +250,7 @@
     return lines;
   }
 
-  function finishSide(lines, percentRaw, othersRaw, roundGross) {
+  function finishSide(lines, percentRaw, othersRaw, roundGross, maxPercent) {
     var gross = 0;
     var last = -1;
     for (var i = 0; i < lines.length; i++) {
@@ -268,8 +269,8 @@
     if (percent < 0) {
       percent = 0;
     }
-    if (percent > 100) {
-      percent = 100;
+    if (maxPercent != null && percent > maxPercent) {
+      percent = maxPercent;
     }
     var discount = rupee(gross * percent / 100);
     var discountCap = roundGross ? gross : Math.floor(gross);
@@ -351,30 +352,36 @@
     return gross;
   }
 
-  function syncHeaderDiscount(gross, percentEl, amountEl, source) {
+  function syncHeaderDiscount(gross, percentEl, amountEl, source, maxPercent) {
     var grossVal = money(gross);
     var percent = money(percentEl.value);
     var amount = rupee(amountEl.value);
     if (percent < 0) {
       percent = 0;
     }
-    if (percent > 100) {
-      percent = 100;
+    if (maxPercent != null && percent > maxPercent) {
+      percent = maxPercent;
     }
     if (source === "amount") {
       if (amount < 0) {
         amount = 0;
       }
       if (grossVal <= 0) {
-        percent = 0;
-        amount = 0;
-      } else if (amount > grossVal) {
+        if (maxPercent == null && amount > 0) {
+          percent = 0;
+        } else {
+          percent = 0;
+          amount = 0;
+        }
+      } else if (maxPercent != null && amount > grossVal) {
         amount = rupee(grossVal * percent / 100);
         source = "percent";
+      } else if (amount > grossVal) {
+        percent = money(amount / grossVal * 100);
       } else {
         percent = money(amount / grossVal * 100);
-        if (percent > 100) {
-          percent = 100;
+        if (maxPercent != null && percent > maxPercent) {
+          percent = maxPercent;
         }
       }
     }
@@ -392,17 +399,23 @@
 
   function recalc() {
     lineDiscountInvalid = false;
+    saleHeaderInvalid = false;
     var salePercentEl = document.getElementById("sale_discount_percent");
     var saleAmountEl = document.getElementById("sale_discount_amount");
     var returnPercentEl = document.getElementById("return_discount_percent");
     var returnAmountEl = document.getElementById("return_discount_amount");
-    var saleSync = syncHeaderDiscount(sideGross(saleBody), salePercentEl, saleAmountEl, saleDiscSource);
-    var returnSync = syncHeaderDiscount(rupee(sideGross(returnBody)), returnPercentEl, returnAmountEl, returnDiscSource);
+    var saleSync = syncHeaderDiscount(sideGross(saleBody), salePercentEl, saleAmountEl, saleDiscSource, null);
+    var returnSync = syncHeaderDiscount(rupee(sideGross(returnBody)), returnPercentEl, returnAmountEl, returnDiscSource, 100);
     saleDiscSource = saleSync.source;
     returnDiscSource = returnSync.source;
-    var sale = finishSide(sideLines(saleBody), saleSync.percent, document.getElementById("sale_others").value, false);
-    var returned = finishSide(sideLines(returnBody), returnSync.percent, document.getElementById("return_others").value, true);
+    var sale = finishSide(sideLines(saleBody), saleSync.percent, document.getElementById("sale_others").value, false, null);
+    var returned = finishSide(sideLines(returnBody), returnSync.percent, document.getElementById("return_others").value, true, 100);
     var bill = rupee(sale.amount - returned.amount);
+    var salePercentVal = money(salePercentEl.value);
+    var saleDiscVal = saleDiscSource === "amount" ? rupee(saleAmountEl.value) : rupee(sale.discount);
+    if (salePercentVal > 99 || !isWholeAmount(saleAmountEl.value) || (saleDiscVal > 0 && saleDiscVal >= bill)) {
+      saleHeaderInvalid = true;
+    }
     var saleQtyTotal = 0;
     var saleRows = saleBody.querySelectorAll("tr");
     for (var q = 0; q < saleRows.length; q++) {
@@ -438,6 +451,9 @@
     if (lineDiscountInvalid) {
       note.textContent = "Line discount amount must be a whole number less than the selling amount.";
       note.className = "small text-danger mb-2";
+    } else if (saleHeaderInvalid) {
+      note.textContent = "Sale discount % must be 99 or less, and Sale discount must be a whole number less than Bill amount.";
+      note.className = "small text-danger mb-2";
     } else if (payInvalid) {
       note.textContent = "Cash, card, and UPI must be whole numbers of 0 or more.";
       note.className = "small text-danger mb-2";
@@ -454,7 +470,7 @@
       note.textContent = "Cash, card, and UPI must add up to the bill amount (" + rupeeText(bill) + ").";
       note.className = "small text-danger mb-2";
     }
-    document.getElementById("saveBill").disabled = !(matched && readyPeople && hasLine && !lineDiscountInvalid && !payInvalid);
+    document.getElementById("saveBill").disabled = !(matched && readyPeople && hasLine && !lineDiscountInvalid && !saleHeaderInvalid && !payInvalid);
   }
 
   function post(body) {

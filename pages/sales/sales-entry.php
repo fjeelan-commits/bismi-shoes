@@ -315,51 +315,48 @@ include(DIR_URL . "includes/sidebar.php");
               <table class="table table-sm table-bordered mb-2">
                 <tr>
                   <th>Sale total</th>
+                  <td id="saleQtyTotal" class="text-center">0</td>
                   <td id="saleGross" class="text-end">0.00</td>
                 </tr>
                 <tr>
-                  <th>Qty Total</th>
-                  <td id="saleQtyTotal" class="text-end">0</td>
-                </tr>
-                <tr>
                   <th>Sale discount %</th>
-                  <td><input type="number" min="0" max="100" step="0.01" name="sale_discount_percent" id="sale_discount_percent" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["sale_discount_percent"]); ?>"></td>
+                  <td colspan="2"><input type="number" min="0" max="99" step="0.01" name="sale_discount_percent" id="sale_discount_percent" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["sale_discount_percent"]); ?>"></td>
                 </tr>
                 <tr>
                   <th>Sale discount</th>
-                  <td><input type="number" min="0" step="1" id="sale_discount_amount" class="form-control form-control-sm text-end" value="0"></td>
+                  <td colspan="2"><input type="number" min="0" step="1" id="sale_discount_amount" class="form-control form-control-sm text-end" value="0"></td>
                 </tr>
                 <tr>
                   <th>Sale others</th>
-                  <td><input type="number" step="0.01" name="sale_others" id="sale_others" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["sale_others"]); ?>"></td>
+                  <td colspan="2"><input type="number" step="0.01" name="sale_others" id="sale_others" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["sale_others"]); ?>"></td>
                 </tr>
                 <tr>
                   <th>Sales amount</th>
-                  <td id="saleAmount" class="text-end">0</td>
+                  <td colspan="2" id="saleAmount" class="text-end">0</td>
                 </tr>
                 <tr>
                   <th>Return total</th>
-                  <td id="returnGross" class="text-end">0</td>
+                  <td colspan="2" id="returnGross" class="text-end">0</td>
                 </tr>
                 <tr>
                   <th>Return discount %</th>
-                  <td><input type="number" min="0" max="100" step="0.01" name="return_discount_percent" id="return_discount_percent" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["return_discount_percent"]); ?>"></td>
+                  <td colspan="2"><input type="number" min="0" max="100" step="0.01" name="return_discount_percent" id="return_discount_percent" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["return_discount_percent"]); ?>"></td>
                 </tr>
                 <tr>
                   <th>Return discount</th>
-                  <td><input type="number" min="0" step="1" id="return_discount_amount" class="form-control form-control-sm text-end" value="0"></td>
+                  <td colspan="2"><input type="number" min="0" step="1" id="return_discount_amount" class="form-control form-control-sm text-end" value="0"></td>
                 </tr>
                 <tr>
                   <th>Return others</th>
-                  <td><input type="number" step="0.01" name="return_others" id="return_others" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["return_others"]); ?>"></td>
+                  <td colspan="2"><input type="number" step="0.01" name="return_others" id="return_others" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["return_others"]); ?>"></td>
                 </tr>
                 <tr>
                   <th>Return amount</th>
-                  <td id="returnAmount" class="text-end">0</td>
+                  <td colspan="2" id="returnAmount" class="text-end">0</td>
                 </tr>
                 <tr>
                   <th>Bill amount</th>
-                  <td id="billAmount" class="text-end fw-bold">0</td>
+                  <td colspan="2" id="billAmount" class="text-end fw-bold">0</td>
                 </tr>
               </table>
               <div id="billNote" class="small mb-2"></div>
@@ -407,6 +404,6 @@ document.getElementById("sales_return_bill").addEventListener("change", function
 });
 </script>
 <script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=1"></script>
-<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=7"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=8"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>
