@@ -119,7 +119,7 @@
     appendCell(tr, input("js-tax", fieldName(group, index, "tax"), data.tax || data.tax_name || "", { readOnly: true }));
     appendCell(tr, input("js-mrp", fieldName(group, index, "mrp"), data.mrp || "", { readOnly: true }));
     appendCell(tr, input("js-selling text-end", fieldName(group, index, "selling_price"), data.selling_price || "", { type: "number" }));
-    appendCell(tr, input("js-land text-end", fieldName(group, index, "land_cost"), data.land_cost || "", { type: "number", readOnly: true }));
+    appendCell(tr, input("js-land text-end", fieldName(group, index, "land_cost"), data.land_cost || "", { type: "number", readOnly: true }), true);
     // appendCell(tr, input("js-qty text-end", fieldName(group, index, "qty"), data.qty || "", { type: "number" }));
     //chat gpt
     appendCell(tr, input("js-qty text-end", fieldName(group, index, "qty"), data.qty || "", {
@@ -424,13 +424,23 @@
         saleQtyTotal += saleQty;
       }
     }
+    var returnQtyTotal = 0;
+    var returnRows = returnBody.querySelectorAll("tr");
+    for (var r = 0; r < returnRows.length; r++) {
+      var returnQty = money(valueOf(returnRows[r], ".js-qty"));
+      if (valueOf(returnRows[r], ".js-item-id") !== "" && returnQty > 0) {
+        returnQtyTotal += returnQty;
+      }
+    }
     document.getElementById("saleGross").textContent = moneyText(sale.gross);
     document.getElementById("saleQtyTotal").textContent = String(Math.round(saleQtyTotal));
     writeHeaderAmount(saleAmountEl, sale.discount);
     document.getElementById("saleAmount").textContent = rupeeText(sale.amount);
+    document.getElementById("returnQtyTotal").textContent = String(Math.round(returnQtyTotal));
     document.getElementById("returnGross").textContent = rupeeText(returned.gross);
     writeHeaderAmount(returnAmountEl, returned.discount);
     document.getElementById("returnAmount").textContent = rupeeText(returned.amount);
+    document.getElementById("billQtyTotal").textContent = String(Math.round(saleQtyTotal - returnQtyTotal));
     document.getElementById("billAmount").textContent = rupeeText(bill);
 
     var cashInput = document.getElementById("pay_cash");

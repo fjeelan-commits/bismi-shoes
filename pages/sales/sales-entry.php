@@ -226,7 +226,7 @@ include(DIR_URL . "includes/sidebar.php");
                   <th>Tax</th>
                   <th>MRP</th>
                   <th>Selling</th>
-                  <th>Land</th>
+                  <th class="col-hidden">Land</th>
                   <th>Qty</th>
                   <th>Amount</th>
                   <th>Discount</th>
@@ -265,7 +265,7 @@ include(DIR_URL . "includes/sidebar.php");
                   <th style="color:red">Tax</th>
                   <th style="color:red">MRP</th>
                   <th style="color:red">Selling</th>
-                  <th style="color:red">Land</th>
+                  <th class="col-hidden" style="color:red">Land</th>
                   <th style="color:red">Qty</th>
                   <th style="color:red">Amount</th>
                   <th style="color:red">Discount</th>
@@ -336,7 +336,8 @@ include(DIR_URL . "includes/sidebar.php");
                 </tr>
                 <tr>
                   <th>Return total</th>
-                  <td colspan="2" id="returnGross" class="text-end">0</td>
+                  <td id="returnQtyTotal" class="text-center">0</td>
+                  <td id="returnGross" class="text-end">0</td>
                 </tr>
                 <tr>
                   <th>Return discount %</th>
@@ -356,7 +357,8 @@ include(DIR_URL . "includes/sidebar.php");
                 </tr>
                 <tr>
                   <th>Bill amount</th>
-                  <td colspan="2" id="billAmount" class="text-end fw-bold">0</td>
+                  <td id="billQtyTotal" class="text-center fw-bold">0</td>
+                  <td id="billAmount" class="text-end fw-bold">0</td>
                 </tr>
               </table>
               <div id="billNote" class="small mb-2"></div>
@@ -404,6 +406,6 @@ document.getElementById("sales_return_bill").addEventListener("change", function
 });
 </script>
 <script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=1"></script>
-<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=8"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=10"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>
