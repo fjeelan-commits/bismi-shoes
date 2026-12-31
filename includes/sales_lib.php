@@ -264,9 +264,10 @@ function sales_price_lines($con, $rawLines, $lineType, $local, $salesId = 0) {
             return array("ok" => false, "error" => $label . ": quantity is required");
         }
         $gross = (float) $selling * (float) $qty;
-        if ($lineDiscount === null || (float) $lineDiscount < 0 || ((float) $lineDiscount >= $gross && ($gross > 0 || (float) $lineDiscount > 0))) {
-            return array("ok" => false, "error" => $label . ": discount amount must be less than the selling amount");
+        if ($lineDiscount === null || (float) $lineDiscount < 0 || (float) $lineDiscount != round((float) $lineDiscount, 0) || ((float) $lineDiscount >= $gross && ($gross > 0 || (float) $lineDiscount > 0))) {
+            return array("ok" => false, "error" => $label . ": discount amount must be a whole number less than the selling amount");
         }
+        $lineDiscount = sales_rupee($lineDiscount);
         $stmt = $con->prepare("SELECT im.id, im.cost FROM item_master im WHERE im.id = ?");
         $stmt->bind_param("i", $itemId);
         $stmt->execute();

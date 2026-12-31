@@ -318,6 +318,10 @@ include(DIR_URL . "includes/sidebar.php");
                   <td id="saleGross" class="text-end">0.00</td>
                 </tr>
                 <tr>
+                  <th>Qty Total</th>
+                  <td id="saleQtyTotal" class="text-end">0</td>
+                </tr>
+                <tr>
                   <th>Sale discount %</th>
                   <td><input type="number" min="0" max="100" step="0.01" name="sale_discount_percent" id="sale_discount_percent" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["sale_discount_percent"]); ?>"></td>
                 </tr>
@@ -403,6 +407,6 @@ document.getElementById("sales_return_bill").addEventListener("change", function
 });
 </script>
 <script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=1"></script>
-<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=6"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=7"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>

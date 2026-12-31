@@ -127,9 +127,9 @@
   min: "1"
 }));
     appendCell(tr, input("js-amount text-end", null, data.amount || "", { readOnly: true }));
-    appendCell(tr, input("js-discount text-end", fieldName(group, index, "discount_amount"), data.discount_amount != null && data.discount_amount !== "" ? data.discount_amount : "0", {
+    appendCell(tr, input("js-discount text-end", fieldName(group, index, "discount_amount"), data.discount_amount != null && data.discount_amount !== "" ? rupeeText(data.discount_amount) : "0", {
       type: "number",
-      step: "0.01",
+      step: "1",
       min: "0"
     }));
     appendCell(tr, input("js-taxable text-end", null, data.taxable || "", { readOnly: true }), true);
@@ -222,7 +222,7 @@
     if (raw === "") {
       return 0;
     }
-    return money(raw);
+    return rupee(raw);
   }
 
   function sideLines(body) {
@@ -235,7 +235,7 @@
       var qty = money(valueOf(row, ".js-qty"));
       var discAmt = lineDiscountAmount(row);
       var gross = money(selling * qty);
-      if (valueOf(row, ".js-item-id") !== "" && (discAmt < 0 || (discAmt >= gross && (gross > 0 || discAmt > 0)))) {
+      if (valueOf(row, ".js-item-id") !== "" && (!isWholeAmount(valueOf(row, ".js-discount")) || discAmt < 0 || (discAmt >= gross && (gross > 0 || discAmt > 0)))) {
         lineDiscountInvalid = true;
       }
       if (valueOf(row, ".js-selling") !== "" && valueOf(row, ".js-qty") !== "") {
@@ -403,7 +403,16 @@
     var sale = finishSide(sideLines(saleBody), saleSync.percent, document.getElementById("sale_others").value, false);
     var returned = finishSide(sideLines(returnBody), returnSync.percent, document.getElementById("return_others").value, true);
     var bill = rupee(sale.amount - returned.amount);
+    var saleQtyTotal = 0;
+    var saleRows = saleBody.querySelectorAll("tr");
+    for (var q = 0; q < saleRows.length; q++) {
+      var saleQty = money(valueOf(saleRows[q], ".js-qty"));
+      if (valueOf(saleRows[q], ".js-item-id") !== "" && saleQty > 0) {
+        saleQtyTotal += saleQty;
+      }
+    }
     document.getElementById("saleGross").textContent = moneyText(sale.gross);
+    document.getElementById("saleQtyTotal").textContent = String(Math.round(saleQtyTotal));
     writeHeaderAmount(saleAmountEl, sale.discount);
     document.getElementById("saleAmount").textContent = rupeeText(sale.amount);
     document.getElementById("returnGross").textContent = rupeeText(returned.gross);
@@ -427,7 +436,7 @@
     var hasLine = sale.count + returned.count > 0;
     var matched = rupeeText(paid) === rupeeText(bill);
     if (lineDiscountInvalid) {
-      note.textContent = "Line discount amount must be less than the selling amount.";
+      note.textContent = "Line discount amount must be a whole number less than the selling amount.";
       note.className = "small text-danger mb-2";
     } else if (payInvalid) {
       note.textContent = "Cash, card, and UPI must be whole numbers of 0 or more.";
@@ -616,7 +625,7 @@ if (
   return;
 }
     if (
-      (target.id === "pay_cash" || target.id === "pay_card" || target.id === "pay_upi" || target.id === "sale_discount_amount" || target.id === "return_discount_amount") &&
+      (target.id === "pay_cash" || target.id === "pay_card" || target.id === "pay_upi" || target.id === "sale_discount_amount" || target.id === "return_discount_amount" || target.classList.contains("js-discount")) &&
       (event.key === "." || event.key === "," || event.key === "-" || event.key === "e" || event.key === "E")
     ) {
       event.preventDefault();
@@ -634,7 +643,16 @@ if (
           added.querySelector(".js-barcode").focus();
         }
       } else if (target.classList.contains("js-barcode")) {
-        lookupBarcode(target);
+        if (target.value.trim() === "" && target.closest("tbody") === saleBody) {
+          document.getElementById("sale_discount_percent").focus();
+        } else {
+          lookupBarcode(target);
+        }
+      } else if (target.id === "sale_others") {
+        var saveBill = document.getElementById("saveBill");
+        if (!saveBill.disabled) {
+          saveBill.focus();
+        }
       } else {
         focusNext(target);
       }
