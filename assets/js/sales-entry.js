@@ -15,7 +15,10 @@
   var lookupState = null;
   var saleIndex = 0;
   var returnIndex = 0;
-  var cashTouched = cfg.state.locked === true;
+  var upiTouched = cfg.state.locked === true;
+  var saleDiscSource = "percent";
+  var returnDiscSource = "percent";
+  var lineDiscountInvalid = false;
 
   function money(value) {
     var number = parseFloat(value);
@@ -71,8 +74,11 @@
     return el;
   }
 
-  function appendCell(tr, el) {
+  function appendCell(tr, el, hidden) {
     var td = document.createElement("td");
+    if (hidden) {
+      td.className = "col-hidden";
+    }
     td.appendChild(el);
     tr.appendChild(td);
   }
@@ -104,14 +110,18 @@
   min: "1"
 }));
     appendCell(tr, input("js-amount text-end", null, data.amount || "", { readOnly: true }));
-    appendCell(tr, input("js-share text-end", null, data.discount_share || "", { readOnly: true }));
-    appendCell(tr, input("js-taxable text-end", null, data.taxable || "", { readOnly: true }));
-    appendCell(tr, input("js-cgst text-end", null, data.cgst || "", { readOnly: true }));
-    appendCell(tr, input("js-sgst text-end", null, data.sgst || "", { readOnly: true }));
-    appendCell(tr, input("js-igst text-end", null, data.igst || "", { readOnly: true }));
-    appendCell(tr, input("js-profit text-end", null, data.profit_amount || "", { readOnly: true }));
-    appendCell(tr, input("js-profit-pct text-end", null, data.profit_percent || "", { readOnly: true }));
-    appendCell(tr, input("js-item-id", fieldName(group, index, "item_id"), data.item_id || "", { readOnly: true }));
+    appendCell(tr, input("js-discount text-end", fieldName(group, index, "discount_percent"), data.discount_percent != null && data.discount_percent !== "" ? data.discount_percent : "0", {
+      type: "number",
+      step: "0.01",
+      min: "0"
+    }));
+    appendCell(tr, input("js-taxable text-end", null, data.taxable || "", { readOnly: true }), true);
+    appendCell(tr, input("js-cgst text-end", null, data.cgst || "", { readOnly: true }), true);
+    appendCell(tr, input("js-sgst text-end", null, data.sgst || "", { readOnly: true }), true);
+    appendCell(tr, input("js-igst text-end", null, data.igst || "", { readOnly: true }), true);
+    appendCell(tr, input("js-profit text-end", null, data.profit_amount || "", { readOnly: true }), true);
+    appendCell(tr, input("js-profit-pct text-end", null, data.profit_percent || "", { readOnly: true }), true);
+    appendCell(tr, input("js-item-id", fieldName(group, index, "item_id"), data.item_id || "", { readOnly: true }), true);
     var td = document.createElement("td");
     var button = document.createElement("button");
     button.type = "button";
@@ -190,6 +200,14 @@
     return { taxable: taxable, cgst: 0, sgst: 0, igst: gst };
   }
 
+  function lineDiscountPercent(row) {
+    var raw = valueOf(row, ".js-discount");
+    if (raw === "") {
+      return 0;
+    }
+    return money(raw);
+  }
+
   function sideLines(body) {
     var rows = body.querySelectorAll("tr");
     var lines = [];
@@ -198,18 +216,23 @@
       var amount = 0;
       var selling = money(valueOf(row, ".js-selling"));
       var qty = money(valueOf(row, ".js-qty"));
-      var land = money(valueOf(row, ".js-land"));
+      var discPct = lineDiscountPercent(row);
+      if (valueOf(row, ".js-item-id") !== "" && (discPct < 0 || discPct > 99)) {
+        lineDiscountInvalid = true;
+      }
       if (valueOf(row, ".js-selling") !== "" && valueOf(row, ".js-qty") !== "") {
-        amount = money(selling * qty);
+        var gross = money(selling * qty);
+        var usedPct = discPct;
+        if (usedPct < 0) {
+          usedPct = 0;
+        }
+        if (usedPct > 99) {
+          usedPct = 99;
+        }
+        amount = money(gross - money(gross * usedPct / 100));
         setText(row, ".js-amount", moneyText(amount));
       } else {
         setText(row, ".js-amount", "");
-      }
-      var profit = money((selling - land) * qty);
-      var profitPct = selling > 0 ? money(((selling - land) / selling) * 100) : 0;
-      if (valueOf(row, ".js-item-id") !== "" && qty > 0) {
-        setText(row, ".js-profit", moneyText(profit));
-        setText(row, ".js-profit-pct", moneyText(profitPct));
       }
       lines.push({ row: row, amount: amount, active: valueOf(row, ".js-item-id") !== "" && qty > 0 });
     }
@@ -269,14 +292,21 @@
         continue;
       }
       var net = money(lines[n].amount - shares[n]);
+      var qty = money(valueOf(row, ".js-qty"));
+      var land = money(valueOf(row, ".js-land"));
       var slab = footwearSlab(pairInclusive(net, valueOf(row, ".js-qty")));
       var tax = splitTax(net, slab.rate, local);
+      var profit = money(net - money(land * qty));
+      var unitNet = qty > 0 ? money(net / qty) : 0;
+      var profitPct = unitNet > 0 ? money(((unitNet - land) / unitNet) * 100) : 0;
       row.querySelector(".js-tax").value = slab.name;
       setText(row, ".js-share", moneyText(shares[n]));
       setText(row, ".js-taxable", moneyText(tax.taxable));
       setText(row, ".js-cgst", moneyText(tax.cgst));
       setText(row, ".js-sgst", moneyText(tax.sgst));
       setText(row, ".js-igst", moneyText(tax.igst));
+      setText(row, ".js-profit", moneyText(profit));
+      setText(row, ".js-profit-pct", moneyText(profitPct));
     }
     var others = money(othersRaw);
     return {
@@ -287,30 +317,104 @@
     };
   }
 
+  function sideGross(body) {
+    var rows = body.querySelectorAll("tr");
+    var gross = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      var selling = money(valueOf(row, ".js-selling"));
+      var qty = money(valueOf(row, ".js-qty"));
+      if (valueOf(row, ".js-item-id") === "" || qty <= 0 || valueOf(row, ".js-selling") === "" || valueOf(row, ".js-qty") === "") {
+        continue;
+      }
+      var discPct = lineDiscountPercent(row);
+      if (discPct < 0) {
+        discPct = 0;
+      }
+      if (discPct > 99) {
+        discPct = 99;
+      }
+      var lineGross = money(selling * qty);
+      gross = money(gross + money(lineGross - money(lineGross * discPct / 100)));
+    }
+    return gross;
+  }
+
+  function syncHeaderDiscount(gross, percentEl, amountEl, source) {
+    var grossVal = money(gross);
+    var percent = money(percentEl.value);
+    var amount = money(amountEl.value);
+    if (percent < 0) {
+      percent = 0;
+    }
+    if (percent > 100) {
+      percent = 100;
+    }
+    if (source === "amount") {
+      if (amount < 0) {
+        amount = 0;
+      }
+      if (grossVal <= 0) {
+        percent = 0;
+        amount = 0;
+      } else if (amount > grossVal) {
+        amount = money(grossVal * percent / 100);
+        source = "percent";
+      } else {
+        percent = money(amount / grossVal * 100);
+        if (percent > 100) {
+          percent = 100;
+        }
+      }
+    }
+    if (document.activeElement !== percentEl) {
+      percentEl.value = moneyText(percent);
+    }
+    return { percent: percentEl.value, source: source };
+  }
+
+  function writeHeaderAmount(amountEl, value) {
+    if (document.activeElement !== amountEl) {
+      amountEl.value = moneyText(value);
+    }
+  }
+
   function recalc() {
-    var sale = finishSide(sideLines(saleBody), document.getElementById("sale_discount_percent").value, document.getElementById("sale_others").value);
-    var returned = finishSide(sideLines(returnBody), document.getElementById("return_discount_percent").value, document.getElementById("return_others").value);
+    lineDiscountInvalid = false;
+    var salePercentEl = document.getElementById("sale_discount_percent");
+    var saleAmountEl = document.getElementById("sale_discount_amount");
+    var returnPercentEl = document.getElementById("return_discount_percent");
+    var returnAmountEl = document.getElementById("return_discount_amount");
+    var saleSync = syncHeaderDiscount(sideGross(saleBody), salePercentEl, saleAmountEl, saleDiscSource);
+    var returnSync = syncHeaderDiscount(sideGross(returnBody), returnPercentEl, returnAmountEl, returnDiscSource);
+    saleDiscSource = saleSync.source;
+    returnDiscSource = returnSync.source;
+    var sale = finishSide(sideLines(saleBody), saleSync.percent, document.getElementById("sale_others").value);
+    var returned = finishSide(sideLines(returnBody), returnSync.percent, document.getElementById("return_others").value);
     var bill = money(sale.amount - returned.amount);
     document.getElementById("saleGross").textContent = moneyText(sale.gross);
-    document.getElementById("saleDiscount").textContent = moneyText(sale.discount);
+    writeHeaderAmount(saleAmountEl, sale.discount);
     document.getElementById("saleAmount").textContent = moneyText(sale.amount);
     document.getElementById("returnGross").textContent = moneyText(returned.gross);
-    document.getElementById("returnDiscount").textContent = moneyText(returned.discount);
+    writeHeaderAmount(returnAmountEl, returned.discount);
     document.getElementById("returnAmount").textContent = moneyText(returned.amount);
     document.getElementById("billAmount").textContent = moneyText(bill);
 
-    var cashInput = document.getElementById("pay_cash");
+    var cash = money(document.getElementById("pay_cash").value);
     var card = money(document.getElementById("pay_card").value);
-    var upi = money(document.getElementById("pay_upi").value);
-    if (!cashTouched) {
-      cashInput.value = moneyText(bill - card - upi);
+    var upiInput = document.getElementById("pay_upi");
+    if (!upiTouched) {
+      upiInput.value = moneyText(bill - cash - card);
     }
-    var paid = money(money(cashInput.value) + card + upi);
+    var paid = money(cash + card + money(upiInput.value));
     var note = document.getElementById("billNote");
     var readyPeople = document.getElementById("customer_id").value !== "" && document.getElementById("salesman_id").value !== "";
     var hasLine = sale.count + returned.count > 0;
     var matched = moneyText(paid) === moneyText(bill);
-    if (!hasLine) {
+    if (lineDiscountInvalid) {
+      note.textContent = "Line discount percent must be between 0 and 99.";
+      note.className = "small text-danger mb-2";
+    } else if (!hasLine) {
       note.textContent = "Add a sales or sales return line.";
       note.className = "small text-muted mb-2";
     } else if (!readyPeople) {
@@ -323,7 +427,7 @@
       note.textContent = "Cash, card, and UPI must add up to the bill amount (" + moneyText(bill) + ").";
       note.className = "small text-danger mb-2";
     }
-    document.getElementById("saveBill").disabled = !(matched && readyPeople && hasLine);
+    document.getElementById("saveBill").disabled = !(matched && readyPeople && hasLine && !lineDiscountInvalid);
   }
 
   function post(body) {
@@ -410,6 +514,12 @@
     row.querySelector(".js-selling").value = data.selling_price || "";
     row.querySelector(".js-land").value = data.land_cost || "";
     row.querySelector(".js-item-id").value = data.id || "";
+    if (row.querySelector(".js-qty").value.trim() === "") {
+      row.querySelector(".js-qty").value = "1";
+    }
+    if (row.querySelector(".js-discount").value.trim() === "") {
+      row.querySelector(".js-discount").value = "0";
+    }
     setPicture(row, data.picture);
     row.querySelector(".js-qty").focus();
   }
@@ -566,11 +676,23 @@ if (
       row.querySelector(".js-land").value = "";
       setPicture(row, "");
     }
-    if (target.id === "pay_cash") {
-      cashTouched = true;
+    if (target.id === "sale_discount_percent") {
+      saleDiscSource = "percent";
     }
-    if (target.id === "pay_card" || target.id === "pay_upi") {
-      cashTouched = false;
+    if (target.id === "sale_discount_amount") {
+      saleDiscSource = "amount";
+    }
+    if (target.id === "return_discount_percent") {
+      returnDiscSource = "percent";
+    }
+    if (target.id === "return_discount_amount") {
+      returnDiscSource = "amount";
+    }
+    if (target.id === "pay_upi") {
+      upiTouched = true;
+    }
+    if (target.id === "pay_cash" || target.id === "pay_card") {
+      upiTouched = false;
     }
     recalc();
   });

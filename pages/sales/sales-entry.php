@@ -230,13 +230,13 @@ include(DIR_URL . "includes/sidebar.php");
                   <th>Qty</th>
                   <th>Amount</th>
                   <th>Discount</th>
-                  <th>Taxable</th>
-                  <th>CGST</th>
-                  <th>SGST</th>
-                  <th>IGST</th>
-                  <th>Profit</th>
-                  <th>Profit %</th>
-                  <th>ID</th>
+                  <th class="col-hidden">Taxable</th>
+                  <th class="col-hidden">CGST</th>
+                  <th class="col-hidden">SGST</th>
+                  <th class="col-hidden">IGST</th>
+                  <th class="col-hidden">Profit</th>
+                  <th class="col-hidden">Profit %</th>
+                  <th class="col-hidden">ID</th>
                   <th></th>
                 </tr>
               </thead>
@@ -269,13 +269,13 @@ include(DIR_URL . "includes/sidebar.php");
                   <th style="color:red">Qty</th>
                   <th style="color:red">Amount</th>
                   <th style="color:red">Discount</th>
-                  <th style="color:red">Taxable</th>
-                  <th style="color:red">CGST</th>
-                  <th style="color:red">SGST</th>
-                  <th style="color:red">IGST</th>
-                  <th style="color:red">Profit</th>
-                  <th style="color:red">Profit %</th>
-                  <th style="color:red">ID</th>
+                  <th class="col-hidden" style="color:red">Taxable</th>
+                  <th class="col-hidden" style="color:red">CGST</th>
+                  <th class="col-hidden" style="color:red">SGST</th>
+                  <th class="col-hidden" style="color:red">IGST</th>
+                  <th class="col-hidden" style="color:red">Profit</th>
+                  <th class="col-hidden" style="color:red">Profit %</th>
+                  <th class="col-hidden" style="color:red">ID</th>
                   <th></th>
                 </tr>
               </thead>
@@ -290,7 +290,7 @@ include(DIR_URL . "includes/sidebar.php");
           <div class="card">
             <div class="card-body">
               <h5 class="card-title">Receipt</h5>
-              <p class="form-text">Split one bill across cash, card, and UPI. The three amounts must equal the bill amount. Profit stays on this screen and is left off the customer receipt.</p>
+              <p class="form-text">A new bill puts the full amount in UPI. Split across cash, card, and UPI if needed. The three amounts must equal the bill amount.</p>
               <div class="row g-2">
                 <div class="col-md-4">
                   <label class="form-label" for="pay_cash">Cash</label>
@@ -323,7 +323,7 @@ include(DIR_URL . "includes/sidebar.php");
                 </tr>
                 <tr>
                   <th>Sale discount</th>
-                  <td id="saleDiscount" class="text-end">0.00</td>
+                  <td><input type="number" min="0" step="0.01" id="sale_discount_amount" class="form-control form-control-sm text-end" value="0.00"></td>
                 </tr>
                 <tr>
                   <th>Sale others</th>
@@ -343,7 +343,7 @@ include(DIR_URL . "includes/sidebar.php");
                 </tr>
                 <tr>
                   <th>Return discount</th>
-                  <td id="returnDiscount" class="text-end">0.00</td>
+                  <td><input type="number" min="0" step="0.01" id="return_discount_amount" class="form-control form-control-sm text-end" value="0.00"></td>
                 </tr>
                 <tr>
                   <th>Return others</th>
@@ -403,6 +403,6 @@ document.getElementById("sales_return_bill").addEventListener("change", function
 });
 </script>
 <script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=1"></script>
-<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=3"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=4"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>

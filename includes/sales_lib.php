@@ -247,6 +247,7 @@ function sales_price_lines($con, $rawLines, $lineType, $local, $salesId = 0) {
         $barcode = isset($line["barcode"]) ? trim($line["barcode"]) : "";
         $qtyRaw = isset($line["qty"]) ? trim((string) $line["qty"]) : "";
         $priceRaw = isset($line["selling_price"]) ? trim((string) $line["selling_price"]) : "";
+        $discRaw = isset($line["discount_percent"]) ? trim((string) $line["discount_percent"]) : "";
         if ($itemId <= 0 && $barcode === "" && $qtyRaw === "" && $priceRaw === "") {
             continue;
         }
@@ -255,11 +256,15 @@ function sales_price_lines($con, $rawLines, $lineType, $local, $salesId = 0) {
         }
         $selling = purchase_money($priceRaw);
         $qty = purchase_money($qtyRaw);
+        $linePercent = purchase_money($discRaw === "" ? "0" : $discRaw);
         if ($selling === null || (float) $selling < 0) {
             return array("ok" => false, "error" => $label . ": selling price is required");
         }
         if ($qty === null || (float) $qty <= 0) {
             return array("ok" => false, "error" => $label . ": quantity is required");
+        }
+        if ($linePercent === null || (float) $linePercent < 0 || (float) $linePercent > 99) {
+            return array("ok" => false, "error" => $label . ": discount percent must be between 0 and 99");
         }
         $stmt = $con->prepare("SELECT im.id, im.cost FROM item_master im WHERE im.id = ?");
         $stmt->bind_param("i", $itemId);
@@ -272,12 +277,9 @@ function sales_price_lines($con, $rawLines, $lineType, $local, $salesId = 0) {
         if (isset($savedLines[$index])) {
             $land = purchase_money($savedLines[$index]["land_cost"]);
         }
-        $amount = purchase_money((float) $selling * (float) $qty);
-        $profitAmount = purchase_money(((float) $selling - (float) $land) * (float) $qty);
-        $profitPercent = "0.00";
-        if ((float) $selling > 0) {
-            $profitPercent = purchase_money((((float) $selling - (float) $land) / (float) $selling) * 100);
-        }
+        $gross = (float) $selling * (float) $qty;
+        $lineDiscount = (float) purchase_money($gross * (float) $linePercent / 100);
+        $amount = purchase_money($gross - $lineDiscount);
         $resolved[] = array(
             "line_type" => $lineType,
             "item_id" => $itemId,
@@ -285,10 +287,11 @@ function sales_price_lines($con, $rawLines, $lineType, $local, $salesId = 0) {
             "land_cost" => $land,
             "qty" => $qty,
             "amount" => $amount,
+            "discount_percent" => $linePercent,
             "tax_name" => "",
             "tax_rate_number" => 0.0,
-            "profit_amount" => $profitAmount,
-            "profit_percent" => $profitPercent,
+            "profit_amount" => "0.00",
+            "profit_percent" => "0.00",
         );
     }
     return array("ok" => true, "lines" => $resolved);
@@ -322,6 +325,12 @@ function sales_finish_side($lines, $discountPercent, $others, $local) {
         $net = purchase_money((float) $line["amount"] - (float) $share);
         $slab = sales_footwear_slab(sales_pair_inclusive($net, $line["qty"]));
         $tax = sales_split_inclusive($net, $slab["tax_rate"], $local);
+        $costTotal = (float) $line["land_cost"] * (float) $line["qty"];
+        $profitAmount = purchase_money((float) $net - $costTotal);
+        $profitPercent = "0.00";
+        if ((float) $net > 0) {
+            $profitPercent = purchase_money((((float) $net - $costTotal) / (float) $net) * 100);
+        }
         $lines[$index]["discount_share"] = $share;
         $lines[$index]["taxable"] = $tax["taxable"];
         $lines[$index]["tax_name"] = $slab["tax_name"];
@@ -330,6 +339,8 @@ function sales_finish_side($lines, $discountPercent, $others, $local) {
         $lines[$index]["igst"] = $tax["igst"];
         $lines[$index]["cgst"] = $tax["cgst"];
         $lines[$index]["sgst"] = $tax["sgst"];
+        $lines[$index]["profit_amount"] = $profitAmount;
+        $lines[$index]["profit_percent"] = $profitPercent;
         $taxable += (float) $tax["taxable"];
         $cgst += (float) $tax["cgst"];
         $sgst += (float) $tax["sgst"];
@@ -534,13 +545,14 @@ function sales_save($con, $post) {
         $savedId = (int) $con->insert_id;
     }
 
-    $lineInsert = $con->prepare("INSERT INTO sales_lines (sales_id, line_type, sno, item_id, selling_price, land_cost, qty, amount, discount_share, taxable, tax_name, tax_rate, igst, cgst, sgst, profit_amount, profit_percent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    $lineInsert = $con->prepare("INSERT INTO sales_lines (sales_id, line_type, sno, item_id, selling_price, land_cost, qty, amount, discount_percent, discount_share, taxable, tax_name, tax_rate, igst, cgst, sgst, profit_amount, profit_percent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
     $sno = array("sale" => 0, "return" => 0);
     foreach ($allLines as $line) {
         $sno[$line["line_type"]]++;
         $lineNo = $sno[$line["line_type"]];
+        $linePercent = isset($line["discount_percent"]) ? $line["discount_percent"] : "0.00";
         $lineInsert->bind_param(
-            "isiisssssssssssss",
+            "isiissssssssssssss",
             $savedId,
             $line["line_type"],
             $lineNo,
@@ -549,6 +561,7 @@ function sales_save($con, $post) {
             $line["land_cost"],
             $line["qty"],
             $line["amount"],
+            $linePercent,
             $line["discount_share"],
             $line["taxable"],
             $line["tax_name"],
