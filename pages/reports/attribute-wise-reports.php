@@ -260,17 +260,17 @@ foreach ($filters as $key => $value) {
 $excelQuery = http_build_query($excelParams);
 
 $lookupFields = array(
-    "supplier_name" => array("label" => "Supplier Name", "type" => "supplier"),
-    "customer_name" => array("label" => "Customer Name", "type" => "customer"),
-    "brand" => array("label" => "Brand", "type" => "brand"),
-    "product" => array("label" => "Product", "type" => "product"),
-    "article" => array("label" => "Article", "type" => "article"),
-    "color" => array("label" => "Color", "type" => "color"),
-    "category" => array("label" => "Category", "type" => "category"),
-    "size" => array("label" => "Size", "type" => "size"),
-    "hsn" => array("label" => "HSN", "type" => "hsn"),
-    "tax" => array("label" => "Tax", "type" => "tax"),
-    "mrp" => array("label" => "MRP", "type" => "mrp"),
+    "supplier_name" => array("label" => "Supplier Name", "popup" => "Suppliers", "type" => "supplier"),
+    "customer_name" => array("label" => "Customer Name", "popup" => "Customers", "type" => "customer"),
+    "brand" => array("label" => "Brand", "popup" => "Brands", "type" => "brand"),
+    "product" => array("label" => "Product", "popup" => "Products", "type" => "product"),
+    "article" => array("label" => "Article", "popup" => "Articles", "type" => "article"),
+    "color" => array("label" => "Color", "popup" => "Colors", "type" => "color"),
+    "category" => array("label" => "Category", "popup" => "Categories", "type" => "category"),
+    "size" => array("label" => "Size", "popup" => "Sizes", "type" => "size"),
+    "hsn" => array("label" => "HSN", "popup" => "HSN codes", "type" => "hsn"),
+    "tax" => array("label" => "Tax", "popup" => "Tax rates", "type" => "tax"),
+    "mrp" => array("label" => "MRP", "popup" => "MRP values", "type" => "mrp"),
 );
 $fieldValues = array_merge(array("supplier_name" => $supplierName, "customer_name" => $customerName), $filters);
 
@@ -338,7 +338,7 @@ include(DIR_URL . "includes/sidebar.php");
                 <label style="font-size:13px;" class="form-label" for="<?php echo purchase_h($name); ?>"><?php echo purchase_h($field["label"]); ?></label>
               </div>
               <div class="col-md-7">
-                <input type="text" style="font-size:11px;" class="form-control" id="<?php echo purchase_h($name); ?>" name="<?php echo purchase_h($name); ?>" value="<?php echo purchase_h($fieldValues[$name]); ?>" data-lookup="<?php echo purchase_h($field["type"]); ?>" data-lookup-label="<?php echo purchase_h($field["label"]); ?>" placeholder="Press F2" autocomplete="off">
+                <input type="text" style="font-size:11px;" class="form-control" id="<?php echo purchase_h($name); ?>" name="<?php echo purchase_h($name); ?>" value="<?php echo purchase_h($fieldValues[$name]); ?>" data-lookup="<?php echo purchase_h($field["type"]); ?>" data-lookup-label="<?php echo purchase_h($field["popup"]); ?>" placeholder="Press F2" autocomplete="off">
               </div>
             </div>
               <?php } ?>
@@ -493,7 +493,7 @@ include(DIR_URL . "includes/sidebar.php");
                 <label style="font-size:13px;" class="form-label" for="<?php echo purchase_h($name); ?>"><?php echo purchase_h($field["label"]); ?></label>
               </div>
               <div class="col-md-6">
-                <input type="text" class="form-control" id="<?php echo purchase_h($name); ?>" name="<?php echo purchase_h($name); ?>" value="<?php echo purchase_h($fieldValues[$name]); ?>" data-lookup="<?php echo purchase_h($field["type"]); ?>" data-lookup-label="<?php echo purchase_h($field["label"]); ?>" placeholder="Press F2" autocomplete="off">
+                <input type="text" class="form-control" id="<?php echo purchase_h($name); ?>" name="<?php echo purchase_h($name); ?>" value="<?php echo purchase_h($fieldValues[$name]); ?>" data-lookup="<?php echo purchase_h($field["type"]); ?>" data-lookup-label="<?php echo purchase_h($field["popup"]); ?>" placeholder="Press F2" autocomplete="off">
               </div>
             </div>
               <?php } ?>
@@ -615,6 +615,6 @@ include(DIR_URL . "includes/sidebar.php");
   </div>
 </div>
 <script>window.REPORT_LOOKUP = <?php echo json_encode(BASE_URL . "pages/reports/lookup.php"); ?>;</script>
-<script src="<?php echo BASE_URL; ?>assets/js/report-lookup.js"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/report-lookup.js?v=2"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>

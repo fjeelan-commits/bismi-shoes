@@ -325,7 +325,7 @@
       if (data && data.ok && data.rows && data.rows.length > 1) {
         openLookup({
           action: "items",
-          title: "Items for barcode " + barcode,
+          title: "In-stock items for barcode " + barcode,
           barcode: barcode,
           q: "",
           label: itemLabel,

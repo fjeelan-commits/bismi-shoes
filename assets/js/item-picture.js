@@ -55,7 +55,7 @@
     }
     current = options || {};
     opener = document.activeElement;
-    modal._title.textContent = current.title || "Item Picture";
+    modal._title.textContent = current.title || "Item picture";
     modal._image.src = src;
     modal._actions.hidden = !current.onReplace;
     modal.hidden = false;

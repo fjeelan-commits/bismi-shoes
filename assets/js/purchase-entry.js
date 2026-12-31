@@ -471,7 +471,7 @@
       if (data && data.ok && data.rows && data.rows.length > 0) {
         openLookup({
           action: "items",
-          title: "Items for barcode " + barcode,
+          title: "Item master for " + barcode,
           barcode: barcode,
           q: "",
           label: itemLabel,
@@ -577,9 +577,20 @@
         var masterKey = target.getAttribute("data-master");
         var masterInput = target;
         var labels = cfg.masterLabels || {};
+        var listHeaders = {
+          brand: "Brands",
+          product: "Products",
+          article: "Articles",
+          color: "Colors",
+          category: "Categories",
+          size: "Sizes",
+          hsn: "HSN",
+          tax: "Tax",
+          mrp: "MRP"
+        };
         openLookup({
           action: "names",
-          title: labels[masterKey] || masterKey,
+          title: listHeaders[masterKey] || labels[masterKey] || masterKey,
           master: masterKey,
           q: target.value.trim(),
           label: function (row) { return row.name; },
@@ -738,7 +749,7 @@
     }
     var barcode = valueOf(row, ".js-barcode");
     window.ItemPicture.open(cfg.pictureBase + encodeURIComponent(name), {
-      title: barcode ? "Picture - " + barcode : "Item Picture",
+      title: barcode ? "Picture - " + barcode : "Item picture",
       onReplace: function () { choosePicture(row); },
       onRemove: function () { removePicture(row); }
     });

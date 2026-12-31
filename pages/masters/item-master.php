@@ -318,6 +318,6 @@ include(DIR_URL . "includes/sidebar.php");
   </section>
 </main>
 
-<script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=1"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=2"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>

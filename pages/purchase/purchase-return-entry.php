@@ -318,7 +318,7 @@ window.PURCHASE_RETURN_ENTRY = <?php echo json_encode(array(
     "masters" => array("brand", "product", "article", "color", "category", "size", "hsn", "tax", "mrp"),
 ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 </script>
-<script src="<?php echo BASE_URL; ?>assets/js/purchase-return-entry.js?v=2"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/purchase-return-entry.js?v=3"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>
 <style>

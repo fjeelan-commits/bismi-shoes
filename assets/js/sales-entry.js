@@ -681,7 +681,7 @@
     var mode = inputEl.closest("tbody") === returnBody ? "return" : "sale";
     openLookup({
       action: "items",
-      title: (mode === "return" ? "Return items by " : "Stock by ") + search,
+      title: mode === "return" ? "Return items" : "Stock items",
       search: search,
       mode: mode,
       q: inputEl.value.trim(),
@@ -706,7 +706,7 @@
       if (data && data.ok && data.rows && data.rows.length > 0) {
         openLookup({
           action: "items",
-          title: (mode === "return" ? "Return items for " : "Stock for ") + barcode,
+          title: (mode === "return" ? "Return items for " : "Stock items for ") + barcode,
           barcode: barcode,
           mode: mode,
           q: "",

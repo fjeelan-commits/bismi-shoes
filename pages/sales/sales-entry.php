@@ -485,7 +485,7 @@ salesReturnBill.addEventListener("change", function () {
     }
 });
 </script>
-<script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=1"></script>
-<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=12"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=2"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=13"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>
