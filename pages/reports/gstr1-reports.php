@@ -8,21 +8,20 @@ purchase_require_login();
 $from = report_date(isset($_GET["from"]) ? $_GET["from"] : "");
 $to = report_date(isset($_GET["to"]) ? $_GET["to"] : "");
 $download = isset($_GET["download"]);
+$company = report_company($con);
 
 if ($download) {
-    $stamp = ($from !== "" ? $from : "start") . "_to_" . ($to !== "" ? $to : "end");
+    $monthDate = $from !== "" ? $from : ($to !== "" ? $to : date("Y-m-d"));
+    $shopName = trim(preg_replace("/[\\\\\\/\\:\\*\\?\\\"\\<\\>\\|]+/", " ", (string) $company["company_name"]));
+    $shopName = trim(preg_replace("/\\s+/", " ", $shopName), " .");
+    if ($shopName === "") {
+        $shopName = "Shop";
+    }
     $pack = report_gstr1_sheets($con, $from, $to);
-    report_xls("GSTR1_" . $stamp . ".xls", array(
-        "Summary" => $pack["summary"],
-        "b2b" => $pack["b2b"],
-        "b2cs" => $pack["b2cs"],
-        "hsn" => $pack["hsn"],
-        "docs" => $pack["docs"],
-    ));
+    report_xlsx_book($shopName . "_GSTR1_" . date("FY", strtotime($monthDate)) . ".xlsx", $pack["sheets"]);
 }
 
 $pack = report_gstr1_sheets($con, $from, $to);
-$company = report_company($con);
 $query = http_build_query(array("from" => $from, "to" => $to, "download" => "1"));
 
 include(DIR_URL . "includes/header.php");
@@ -60,7 +59,7 @@ include(DIR_URL . "includes/sidebar.php");
             <a class="btn btn-primary" href="gstr1-reports.php?<?php echo purchase_h($query); ?>">Download Excel</a>
           </div>
         </form>
-        <p class="form-text mb-0 mt-2">Excel follows the GSTR-1 tables for B2B invoices, B2C summary, HSN, and documents issued. <?php echo purchase_h($company["company_name"]); ?> GSTIN <?php echo purchase_h($company["gst"]); ?>.</p>
+        <p class="form-text mb-0 mt-2">Excel follows the GSTR-1 workbook for B2B, B2CL, B2CS, HSN, and documents issued. <?php echo purchase_h($company["company_name"]); ?> GSTIN <?php echo purchase_h($company["gst"]); ?>.</p>
       </div>
     </div>
 
@@ -92,18 +91,18 @@ include(DIR_URL . "includes/sidebar.php");
               </tr>
             </thead>
             <tbody>
-              <?php if (count($pack["b2b"]) > 1) { foreach (array_slice($pack["b2b"], 1) as $row) { ?>
+              <?php if (count($pack["b2b"]) > 0) { foreach ($pack["b2b"] as $row) { ?>
                 <tr>
-                  <td><?php echo purchase_h($row[0]); ?></td>
-                  <td><?php echo purchase_h($row[1]); ?></td>
-                  <td><?php echo purchase_h($row[2]); ?></td>
-                  <td><?php echo purchase_h($row[3]); ?></td>
-                  <td><?php echo purchase_h($row[5]); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row[10])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row[11])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row[12])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row[13])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row[14])); ?></td>
+                  <td><?php echo purchase_h($row["gstin"]); ?></td>
+                  <td><?php echo purchase_h($row["name"]); ?></td>
+                  <td><?php echo purchase_h($row["bill_no"]); ?></td>
+                  <td><?php echo purchase_h(report_gstr_date($row["bill_date"])); ?></td>
+                  <td><?php echo purchase_h($row["place"]); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["rate"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["taxable"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["igst"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["cgst"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["sgst"])); ?></td>
                 </tr>
               <?php } } else { ?>
                 <tr><td colspan="10" class="text-center">No B2B invoices in this period</td></tr>
@@ -130,17 +129,123 @@ include(DIR_URL . "includes/sidebar.php");
               </tr>
             </thead>
             <tbody>
-              <?php if (count($pack["b2cs"]) > 1) { foreach (array_slice($pack["b2cs"], 1) as $row) { ?>
+              <?php if (count($pack["b2cs"]) > 0) { foreach ($pack["b2cs"] as $row) { ?>
                 <tr>
-                  <td><?php echo purchase_h($row[1]); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row[2])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row[3])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row[4])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row[5])); ?></td>
-                  <td class="text-end"><?php echo purchase_h(report_money($row[6])); ?></td>
+                  <td><?php echo purchase_h($row["place"]); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["rate"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["taxable"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["igst"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["cgst"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["sgst"])); ?></td>
                 </tr>
               <?php } } else { ?>
                 <tr><td colspan="6" class="text-center">No B2C sales in this period</td></tr>
+              <?php } ?>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">B2CL</h5>
+        <div class="table-responsive">
+          <table class="table table-sm table-striped">
+            <thead>
+              <tr>
+                <th>Invoice</th>
+                <th>Date</th>
+                <th>Place</th>
+                <th class="text-end">Rate</th>
+                <th class="text-end">Taxable</th>
+                <th class="text-end">IGST</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php if (count($pack["b2cl"]) > 0) { foreach ($pack["b2cl"] as $row) { ?>
+                <tr>
+                  <td><?php echo purchase_h($row["bill_no"]); ?></td>
+                  <td><?php echo purchase_h(report_gstr_date($row["bill_date"])); ?></td>
+                  <td><?php echo purchase_h($row["place"]); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["rate"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["taxable"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["igst"])); ?></td>
+                </tr>
+              <?php } } else { ?>
+                <tr><td colspan="6" class="text-center">No B2CL invoices in this period</td></tr>
+              <?php } ?>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <?php foreach (array("hsn_b2b" => "HSN B2B", "hsn_b2c" => "HSN B2C") as $hsnKey => $hsnTitle) { ?>
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title"><?php echo purchase_h($hsnTitle); ?></h5>
+        <div class="table-responsive">
+          <table class="table table-sm table-striped">
+            <thead>
+              <tr>
+                <th>HSN</th>
+                <th>UQC</th>
+                <th class="text-end">Qty</th>
+                <th class="text-end">Rate</th>
+                <th class="text-end">Taxable</th>
+                <th class="text-end">IGST</th>
+                <th class="text-end">CGST</th>
+                <th class="text-end">SGST</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php if (count($pack[$hsnKey]) > 0) { foreach ($pack[$hsnKey] as $row) { ?>
+                <tr>
+                  <td><?php echo purchase_h($row["hsn"]); ?></td>
+                  <td>PRS-PAIRS</td>
+                  <td class="text-end"><?php echo purchase_h(report_qty($row["qty"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["rate"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["taxable"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["igst"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["cgst"])); ?></td>
+                  <td class="text-end"><?php echo purchase_h(report_money($row["sgst"])); ?></td>
+                </tr>
+              <?php } } else { ?>
+                <tr><td colspan="8" class="text-center">No <?php echo purchase_h($hsnTitle); ?> rows in this period</td></tr>
+              <?php } ?>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <?php } ?>
+
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Documents issued</h5>
+        <div class="table-responsive">
+          <table class="table table-sm table-striped">
+            <thead>
+              <tr>
+                <th>Nature of Document</th>
+                <th>Sr. No. From</th>
+                <th>Sr. No. To</th>
+                <th class="text-end">Total Number</th>
+                <th class="text-end">Cancelled</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php if ((int) $pack["docs"]["count"] > 0) { ?>
+                <tr>
+                  <td>Invoices for outward supply</td>
+                  <td><?php echo purchase_h($pack["docs"]["from"]); ?></td>
+                  <td><?php echo purchase_h($pack["docs"]["to"]); ?></td>
+                  <td class="text-end"><?php echo (int) $pack["docs"]["count"]; ?></td>
+                  <td class="text-end">0</td>
+                </tr>
+              <?php } else { ?>
+                <tr><td colspan="5" class="text-center">No documents in this period</td></tr>
               <?php } ?>
             </tbody>
           </table>
