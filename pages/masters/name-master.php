@@ -8,8 +8,8 @@ if (!isset($_SESSION["user_name"])) {
     exit;
 }
 
-$type = isset($_REQUEST["type"]) ? $_REQUEST["type"] : "";
-$config = name_master_config($type);
+$typemaster = isset($_REQUEST["type"]) ? $_REQUEST["type"] : "";
+$config = name_master_config($typemaster);
 $popup = (isset($_REQUEST["popup"]) && $_REQUEST["popup"] === "1");
 $error = "";
 $editId = 0;
@@ -30,8 +30,8 @@ if (!$config) {
 $table = $config["table"];
 $label = $config["label"];
 
-function name_master_redirect($type, $popup, $extra) {
-    $params = array("type" => $type);
+function name_master_redirect($typemaster, $popup, $extra) {
+    $params = array("type" => $typemaster);
     if ($popup) {
         $params["popup"] = "1";
     }
@@ -53,7 +53,7 @@ if (isset($_GET["delete"])) {
             $_SESSION["master_success"] = $label . " deleted";
         }
     }
-    name_master_redirect($type, $popup, array());
+    name_master_redirect($typemaster, $popup, array());
 }
 
 if (isset($_POST["save"])) {
@@ -76,7 +76,7 @@ if (isset($_POST["save"])) {
                 $error = $con->errno === 1062 ? $label . " already exists" : "Could not save " . $label;
             } else {
                 $_SESSION["master_success"] = $label . " updated";
-                name_master_redirect($type, $popup, array("saved" => "1"));
+                name_master_redirect($typemaster, $popup, array("saved" => "1"));
             }
         } else {
             $stmt = $con->prepare("INSERT INTO `$table` (name) VALUES (?)");
@@ -85,7 +85,7 @@ if (isset($_POST["save"])) {
                 $error = $con->errno === 1062 ? $label . " already exists" : "Could not save " . $label;
             } else {
                 $_SESSION["master_success"] = $label . " saved";
-                name_master_redirect($type, $popup, array("saved" => "1"));
+                name_master_redirect($typemaster, $popup, array("saved" => "1"));
             }
         }
     }
@@ -145,8 +145,8 @@ if (!$popup) {
         <div class="card rounded-4">
           <div class="card-body">
             <h5 class="card-title"><?php echo $editId > 0 ? "Edit " . purchase_safe($label) : "Add " . purchase_safe($label); ?></h5>
-            <form class="row g-3" method="post" action="name-master.php?type=<?php echo urlencode($type); ?><?php echo $popup ? "&popup=1" : ""; ?>">
-              <input type="hidden" name="type" value="<?php echo purchase_safe($type); ?>">
+            <form class="row g-3" method="post" action="name-master.php?type=<?php echo urlencode($typemaster); ?><?php echo $popup ? "&popup=1" : ""; ?>">
+              <input type="hidden" name="type" value="<?php echo purchase_safe($typemaster); ?>">
               <?php if ($popup) { ?><input type="hidden" name="popup" value="1"><?php } ?>
               <input type="hidden" name="id" value="<?php echo (int) $editId; ?>">
               <div class="col-md-6">
@@ -156,7 +156,7 @@ if (!$popup) {
               <div class="col-12">
                 <button type="submit" name="save" class="btn btn-primary">Save</button>
                 <?php if ($editId > 0) { ?>
-                  <a class="btn btn-secondary" href="name-master.php?type=<?php echo urlencode($type); ?><?php echo $popup ? "&popup=1" : ""; ?>">Cancel</a>
+                  <a class="btn btn-secondary" href="name-master.php?type=<?php echo urlencode($typemaster); ?><?php echo $popup ? "&popup=1" : ""; ?>">Cancel</a>
                 <?php } ?>
               </div>
             </form>
@@ -183,8 +183,8 @@ if (!$popup) {
                       <td><?php echo purchase_safe($row["name"]); ?></td>
                       <td><?php echo purchase_safe($row["crt_date"]); ?></td>
                       <td>
-                        <a class="btn btn-sm btn-primary" href="name-master.php?type=<?php echo urlencode($type); ?>&edit=<?php echo (int) $row["id"]; ?><?php echo $popup ? "&popup=1" : ""; ?>">Edit</a>
-                        <a class="btn btn-sm btn-danger" href="name-master.php?type=<?php echo urlencode($type); ?>&delete=<?php echo (int) $row["id"]; ?><?php echo $popup ? "&popup=1" : ""; ?>" onclick="return confirm('Delete this <?php echo purchase_safe($label); ?>?');">Delete</a>
+                        <a class="btn btn-sm btn-primary" href="name-master.php?type=<?php echo urlencode($typemaster); ?>&edit=<?php echo (int) $row["id"]; ?><?php echo $popup ? "&popup=1" : ""; ?>">Edit</a>
+                        <a class="btn btn-sm btn-danger" href="name-master.php?type=<?php echo urlencode($typemaster); ?>&delete=<?php echo (int) $row["id"]; ?><?php echo $popup ? "&popup=1" : ""; ?>" onclick="return confirm('Delete this <?php echo purchase_safe($row['name']); ?> <?php echo purchase_safe($label); ?> ?');">Delete</a>
                       </td>
                     </tr>
                   <?php } } else { ?>
@@ -203,7 +203,7 @@ if (!$popup) {
 <?php if ($popup) { ?>
 <script>
 if (<?php echo $savedFlag; ?> === 1 && window.opener) {
-  window.opener.postMessage({ type: "master-saved", master: <?php echo json_encode($type); ?> }, window.location.origin);
+  window.opener.postMessage({ type: "master-saved", master: <?php echo json_encode($typemaster); ?> }, window.location.origin);
 }
 </script>
 <?php } ?>
