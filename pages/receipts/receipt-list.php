@@ -161,7 +161,7 @@ include(DIR_URL . "includes/sidebar.php");
                   <td><?php echo payment_h($row["particulars"]); ?></td>
                   <td class="text-nowrap">
                     <a class="btn btn-sm btn-primary" href="receipt-entry.php?id=<?php echo (int) $row["id"]; ?>">Edit</a>
-                    <a class="btn btn-sm btn-secondary" href="receipt-print.php?id=<?php echo (int) $row["id"]; ?>" target="_blank">Reprint</a>
+                    <a class="btn btn-sm btn-secondary" href="receipt-print.php?id=<?php echo (int) $row["id"]; ?>">Reprint</a>
                     <form method="post" action="receipt-list.php" class="d-inline" onsubmit="return confirm('Delete this receipt?');">
                       <input type="hidden" name="delete_id" value="<?php echo (int) $row["id"]; ?>">
                       <button type="submit" class="btn btn-sm btn-danger">Delete</button>

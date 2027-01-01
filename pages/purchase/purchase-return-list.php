@@ -180,7 +180,7 @@ include(DIR_URL . "includes/sidebar.php");
                   <td class="text-end"><?php echo purchase_h($row["net_amount"]); ?></td>
                   <td class="text-nowrap">
                     <a class="btn btn-sm btn-primary" href="purchase-return-entry.php?id=<?php echo (int) $row["id"]; ?>">Edit</a>
-                    <a class="btn btn-sm btn-secondary" href="purchase-return-print.php?id=<?php echo (int) $row["id"]; ?>" target="_blank">Reprint</a>
+                    <a class="btn btn-sm btn-secondary" href="purchase-return-print.php?id=<?php echo (int) $row["id"]; ?>">Reprint</a>
                     <form method="post" action="purchase-return-list.php" class="d-inline" onsubmit="return confirm('Delete this return and restore its stock?');">
                       <input type="hidden" name="delete_id" value="<?php echo (int) $row["id"]; ?>">
                       <button type="submit" class="btn btn-sm btn-danger">Delete</button>
