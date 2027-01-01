@@ -656,7 +656,8 @@ function sales_delete($con, $salesId) {
 function sales_fetch($con, $salesId) {
     $salesId = (int) $salesId;
     $stmt = $con->prepare(
-        "SELECT h.*, c.customer_name, c.state AS customer_state, c.gst AS customer_gst, c.city AS customer_city,
+        "SELECT h.*, c.customer_name, c.state AS customer_state, c.gst AS customer_gst, c.contact AS customer_contact,
+        c.city AS customer_city,
             sm.salesman_name, sm.contact AS salesman_contact
         FROM sales_header h
         JOIN customer_master c ON c.cust_id = h.customer_id

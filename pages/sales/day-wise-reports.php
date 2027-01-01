@@ -56,7 +56,7 @@ $billSql = "SELECT h.id, h.bill_no, h.bill_date, c.customer_name, h.sale_amount,
         GROUP BY sales_id
     ) q ON q.sales_id = h.id
     WHERE " . implode(" AND ", $where) . "
-    ORDER BY h.bill_date DESC, h.bill_no DESC";
+    ORDER BY h.bill_date, h.bill_no";
 $billStmt = $con->prepare($billSql);
 purchase_bind($billStmt, $types, $params);
 $billStmt->execute();

@@ -208,6 +208,9 @@ if ($bare) {
         <?php if (trim((string) $bill["customer_gst"]) !== "") { ?>
           <p><span>Cust GSTIN</span><strong><?php echo sales_h($bill["customer_gst"]); ?></strong></p>
         <?php } ?>
+        <?php if (trim((string) $bill["customer_contact"]) !== "") { ?>
+          <p><span>Contact</span><strong><?php echo sales_h($bill["customer_contact"]); ?></strong></p>
+        <?php } ?>
         <hr>
         <?php
           $sections = array(
@@ -380,7 +383,8 @@ if ($bare) {
     width: 100%;
     max-width: 100%;
     height: auto;
-    margin: 0 auto 2px;
+    /* margin: 0 auto 2px; */
+    margin: 50px auto 10px;
     object-fit: contain;
   }
   .sales-slip header p {
@@ -391,7 +395,7 @@ if ($bare) {
     line-height: 1.2;
   }
   .sales-slip .company-print-name { font-size: 14px; font-weight: 700; margin: 0; }
-  .sales-slip .pos-invoice-title { font-size: 12px; font-weight: 700; margin: 2px 0 0; }
+  .sales-slip .pos-invoice-title { font-size: 15px; font-weight: 700; margin: 10px 0 10px; }
   .sales-slip p { display: flex; justify-content: space-between; gap: 6px; margin: 0; }
   .sales-slip > p { font-size: 12px; }
   .sales-slip .item-line { margin: 2px 0; }
@@ -414,7 +418,7 @@ if ($bare) {
   .sales-slip .grand { font-size: 16px; font-weight: 700; margin-top: 1px; line-height: 1.15; }
   .sales-slip .gst-note { display: block; text-align: center; margin: 1px 0; font-size: 12px; }
   .sales-slip .paid { font-weight: 700; }
-  .sales-slip .thanks { display: block; text-align: center; margin: 3px 0 0; font-size: 12px; }
+  .sales-slip .thanks { display: block; text-align: center; margin: 10px 0 50px; font-size: 12px; }
   @media print {
     @page {
       size: 80mm 160mm;
