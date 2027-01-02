@@ -269,9 +269,9 @@ include(DIR_URL . "includes/sidebar.php");
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <h5 class="card-title mb-0">Sales</h5>
-            <button type="button" class="btn btn-sm btn-outline-primary" id="addSaleRow">Add line</button>
+            <button type="button" class="btn btn-sm btn-light" id="addSaleRow">Add line</button>
           </div>
-          <p class="form-text">Scan a barcode and press Enter. F2 searches barcode. F3 searches article. Only items with stock on hand are listed. Enter in quantity adds the next line.</p>
+          <p class="form-text">Scan a barcode and press Enter. F2 searches barcode. F3 searches article. Only items with stock on hand are listed. Choosing an item from the popup goes to the next row. Qty stays editable; Enter in quantity still adds the next line.</p>
           <div class="table-responsive">
             <table class="table table-sm entry-grid table-bordered" id="saleTable">
               <thead>
@@ -310,7 +310,7 @@ include(DIR_URL . "includes/sidebar.php");
             <h5 class="card-title mb-0" style="color:red">Sales Return</h5>
             <button type="button" class="btn btn-sm btn-danger" id="addReturnRow">Add line</button>
           </div>
-          <p class="form-text">The same barcode is listed from item master even when stock is zero. F2 searches barcode. F3 searches article. Enter in quantity adds the next line.</p>
+          <p class="form-text">The same barcode is listed from item master even when stock is zero. F2 searches barcode. F3 searches article. Choosing an item from the popup goes to the next row. Qty stays editable; Enter in quantity still adds the next line.</p>
           <div class="table-responsive">
             <table class="table table-sm entry-grid table-bordered" id="returnTable">
               <thead>
@@ -486,6 +486,6 @@ salesReturnBill.addEventListener("change", function () {
 });
 </script>
 <script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=2"></script>
-<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=13"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=14"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>

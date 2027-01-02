@@ -670,7 +670,34 @@
       row.querySelector(".js-discount").value = "0";
     }
     setPicture(row, data.picture);
-    row.querySelector(".js-qty").focus();
+    advanceAfterItem(row);
+  }
+
+  function isEmptyLine(row) {
+    return valueOf(row, ".js-item-id") === "" && valueOf(row, ".js-barcode") === "";
+  }
+
+  function focusBarcode(row) {
+    if (!row) {
+      return;
+    }
+    var barcode = row.querySelector(".js-barcode");
+    if (barcode) {
+      barcode.focus();
+    }
+  }
+
+  function advanceAfterItem(row) {
+    var body = row.parentNode;
+    var next = row.nextElementSibling;
+    if (next) {
+      focusBarcode(next);
+      return;
+    }
+    var group = body === returnBody ? "returns" : "sales";
+    addLine(body, group);
+    recalc();
+    focusBarcode(body.lastElementChild);
   }
 
   function itemChoiceLabel(row) {
@@ -758,12 +785,12 @@ if (
       if (target.classList.contains("js-qty")) {
         var qtyBody = target.closest("tbody");
         var qtyGroup = qtyBody === returnBody ? "returns" : "sales";
-        addLine(qtyBody, qtyGroup);
-        recalc();
-        var added = qtyBody.lastElementChild;
-        if (added) {
-          added.querySelector(".js-barcode").focus();
+        var lastRow = qtyBody.lastElementChild;
+        if (!lastRow || !isEmptyLine(lastRow)) {
+          addLine(qtyBody, qtyGroup);
         }
+        recalc();
+        focusBarcode(qtyBody.lastElementChild);
       } else if (target.classList.contains("js-barcode")) {
         if (target.value.trim() === "" && target.closest("tbody") === saleBody) {
           document.getElementById("sale_discount_percent").focus();
