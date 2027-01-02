@@ -74,13 +74,17 @@ if ($action === "items") {
         $stmt = $con->prepare($sql);
         $stmt->bind_param("s", $like);
     } else {
-        $sql = sales_item_select_sql() . " WHERE im.barcode = ?";
+        // $sql = sales_item_select_sql() . " WHERE im.barcode = ?";
+        $sql = sales_item_select_sql() . " WHERE im.barcode LIKE ?"." OR a.name LIKE ?";
         if ($mode === "sale") {
             $sql .= " AND st.qty_on_hand > 0";
         }
         $sql .= " ORDER BY im.id LIMIT 30";
         $stmt = $con->prepare($sql);
-        $stmt->bind_param("s", $barcode);
+        $like_barcode = "%" . $barcode . "%";
+        $like_article = "%" . $barcode . "%";
+        $stmt->bind_param("ss", $like_barcode, $like_article);
+        // $stmt->bind_param("s", $barcode);
     }
     $stmt->execute();
     $rows = array();
