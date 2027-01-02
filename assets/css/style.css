@@ -379,7 +379,8 @@ h6 {
 .header {
   transition: all 0.5s;
   z-index: 997;
-  height: 60px;
+  /* height: 60px; */
+  height: 45px;
   box-shadow: 0px 2px 20px rgba(1, 41, 112, 0.1);
   background-color: #fff;
   padding-left: 20px;
@@ -599,7 +600,8 @@ h6 {
 --------------------------------------------------------------*/
 .sidebar {
   position: fixed;
-  top: 60px;
+  /* top: 60px; */
+  top: 45px;
   left: 0;
   bottom: 0;
   width: 300px;
@@ -1656,6 +1658,7 @@ font-size: 12px;
     --entry-primary: #012970;
     --entry-light: #f5f8fc;
     --entry-border: #dce5f1;
+    
 }
 
 /* Cards */
@@ -1668,13 +1671,14 @@ font-size: 12px;
 }
 
 #salesForm .card-body {
-    padding: 18px;
+    /* padding: 18px; */
+    padding: 10px 18px;
 }
 
 /* Card headings */
 #salesForm .card-title {
     color: var(--entry-primary);
-    font-size: 16px;
+    font-size: 11px;
     font-weight: 600;
     padding: 0;
     margin-bottom: 15px;
@@ -1683,7 +1687,7 @@ font-size: 12px;
 /* Labels */
 #salesForm .form-label {
     color: var(--entry-primary);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     margin-bottom: 5px;
 }
@@ -1693,7 +1697,9 @@ font-size: 12px;
     border: 1px solid #cbd6e2;
     border-radius: 5px;
     font-size: 13px;
-    min-height: 34px;
+    /* min-height: 34px; */
+    min-height: 5px;
+    
 }
 
 #salesForm .form-control:focus {
@@ -1740,7 +1746,7 @@ font-size: 12px;
 
 #salesForm .entry-grid td input,
 #salesForm .entry-grid td select {
-    font-size: 11px;
+    font-size: 15px;
     min-width: 0;
     padding: 4px;
 }
@@ -1782,7 +1788,7 @@ font-size: 12px;
 #salesForm .table-bordered:not(.entry-grid) th {
     background-color: var(--entry-light);
     color: var(--entry-primary);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
 }
 
@@ -1832,6 +1838,50 @@ font-size: 12px;
     font-weight: 700;
 }
 
+/* Bill status note under Receipt */
+#salesForm .bill-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+    margin: -8px 0 18px;
+    padding: 8px 12px;
+    border: 1px solid var(--entry-border);
+    border-left-width: 4px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+#salesForm .bill-note .bi {
+    flex-shrink: 0;
+    font-size: 15px;
+    line-height: 1.2;
+    margin-top: 1px;
+}
+
+#salesForm .bill-note-muted {
+    background: #f4f6f9;
+    border-color: #d5dde8;
+    border-left-color: #6c7a89;
+    color: #5c6b7a;
+}
+
+#salesForm .bill-note-danger {
+    background: #fdecee;
+    border-color: #f3c5cb;
+    border-left-color: #dc3545;
+    color: #b02a37;
+}
+
+#salesForm .bill-note-success {
+    background: #e8f6ee;
+    border-color: #b7dfc6;
+    border-left-color: #198754;
+    color: #146c43;
+}
+
 /* Responsive spacing */
 @media (max-width: 768px) {
     #salesForm .card-body {
@@ -1861,7 +1911,8 @@ font-size: 12px;
     background: #012970;
     
     border-bottom: 1px solid #dce5f1;
-    padding: 12px 15px;
+    /* padding: 12px 15px; */
+    padding: 5px 10px;
     margin: -18px -18px 12px;
     border-radius: 7px 7px 0 0;
 }
@@ -1879,7 +1930,8 @@ font-size: 12px;
     background: #012970;
     color: white;
     border-bottom: 1px solid #dce5f1;
-    padding: 12px 15px;
+    /* padding: 12px 15px; */
+    padding: 5px 10px;
     margin: -18px -18px 15px;
     border-radius: 7px 7px 0 0;
 }

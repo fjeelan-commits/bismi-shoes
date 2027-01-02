@@ -397,6 +397,22 @@
     }
   }
 
+  function setBillNote(kind, message) {
+    var note = document.getElementById("billNote");
+    var iconClass = "bi-exclamation-circle-fill";
+    if (!note) {
+      return;
+    }
+    if (kind === "muted") {
+      iconClass = "bi-info-circle-fill";
+    } else if (kind === "success") {
+      iconClass = "bi-check-circle-fill";
+    }
+    note.className = "bill-note bill-note-" + kind;
+    note.innerHTML = '<i class="bi ' + iconClass + '" aria-hidden="true"></i><span class="bill-note-text"></span>';
+    note.querySelector(".bill-note-text").textContent = message;
+  }
+
   function recalc() {
     lineDiscountInvalid = false;
     saleHeaderInvalid = false;
@@ -454,31 +470,23 @@
     }
     var payInvalid = !isWholeAmount(cashInput.value) || !isWholeAmount(cardInput.value) || !isWholeAmount(upiInput.value);
     var paid = rupee(cash + card + rupee(upiInput.value));
-    var note = document.getElementById("billNote");
     var readyPeople = document.getElementById("customer_id").value !== "" && document.getElementById("salesman_id").value !== "";
     var hasLine = sale.count + returned.count > 0;
     var matched = rupeeText(paid) === rupeeText(bill);
     if (lineDiscountInvalid) {
-      note.textContent = "Line discount amount must be a whole number less than the selling amount.";
-      note.className = "small text-danger mb-2";
+      setBillNote("danger", "Line discount amount must be a whole number less than the selling amount.");
     } else if (saleHeaderInvalid) {
-      note.textContent = "Sale discount % must be 99 or less, and Sale discount must be a whole number less than Bill amount.";
-      note.className = "small text-danger mb-2";
+      setBillNote("danger", "Sale discount % must be 99 or less, and Sale discount must be a whole number less than Bill amount.");
     } else if (payInvalid) {
-      note.textContent = "Cash, card, and UPI must be whole numbers of 0 or more.";
-      note.className = "small text-danger mb-2";
+      setBillNote("danger", "Cash, card, and UPI must be whole numbers of 0 or more.");
     } else if (!hasLine) {
-      note.textContent = "Add a sales or sales return line.";
-      note.className = "small text-muted mb-2";
+      setBillNote("muted", "Add a sales or sales return line.");
     } else if (!readyPeople) {
-      note.textContent = "Choose a customer and a salesman.";
-      note.className = "small text-danger mb-2";
+      setBillNote("danger", "Choose a customer and a salesman.");
     } else if (matched) {
-      note.textContent = "Cash, card, and UPI match the bill amount.";
-      note.className = "small text-success mb-2";
+      setBillNote("success", "Cash, card, and UPI match the bill amount.");
     } else {
-      note.textContent = "Cash, card, and UPI must add up to the bill amount (" + rupeeText(bill) + ").";
-      note.className = "small text-danger mb-2";
+      setBillNote("danger", "Cash, card, and UPI must add up to the bill amount (" + rupeeText(bill) + ").");
     }
     document.getElementById("saveBill").disabled = !(matched && readyPeople && hasLine && !lineDiscountInvalid && !saleHeaderInvalid && !payInvalid);
     var holdBill = document.getElementById("holdBill");
@@ -800,6 +808,14 @@ if (
           lookupBarcode(target);
         }
       } else if (target.id === "sale_others") {
+        var saveBill = document.getElementById("saveBill");
+        if (!saveBill.disabled) {
+          saveBill.focus();
+        }
+      } else if (target.id === "sale_discount_amount") {
+        
+        document.getElementById("pay_cash").focus().select();
+      } else if (target.id === "pay_upi") {
         var saveBill = document.getElementById("saveBill");
         if (!saveBill.disabled) {
           saveBill.focus();

@@ -193,7 +193,7 @@ include(DIR_URL . "includes/sidebar.php");
 ?>
 
 <main id="main" class="main">
-  <div class="pagetitle d-flex justify-content-between align-items-center">
+  <div class="pagetitle d-flex justify-content-between align-items-center p-0 mb-0">
     <div>
       <h1><?php echo $state["locked"] ? "Edit Bill" : "Sales Billing"; ?></h1>
       <nav>
@@ -204,7 +204,13 @@ include(DIR_URL . "includes/sidebar.php");
         </ol>
       </nav>
     </div>
-    <a class="btn btn-outline-secondary" href="sales-list.php">Bill list</a>
+    <div class="d-flex align-items-center gap-2">
+      <?php if (!$state["locked"]) { ?>
+        <button type="submit" name="hold" id="holdBill" class="btn btn-warning" disabled form="salesForm">Hold</button>
+        <button type="button" id="retrieveHold" class="btn btn-success">Retrieve Hold</button>
+      <?php } ?>
+      <a class="btn btn-secondary" href="sales-list.php">Bill list</a>
+    </div>
   </div>
 
   <section class="section">
@@ -224,18 +230,42 @@ include(DIR_URL . "includes/sidebar.php");
 
       <div class="card">
         <div class="card-body">
-          <div class="row g-3 mt-1">
-            <div class="col-lg-4">
+          <div class="row g-2">
+            <div class="col-sm-2">
+              <label class="form-label" for="bill_no">Bill No.</label>
+              <input type="text" id="bill_no" class="form-control" value="<?php echo sales_h($state["bill_no"]); ?>" readonly>
+            </div>
+            <div class="col-sm-2">
+              <label class="form-label" for="bill_date">Bill Date</label>
+              <input type="text" id="bill_date" class="form-control" value="<?php echo sales_h($state["bill_date"]); ?>" readonly>
+            </div>
+            <div class="col-sm-2">
               <label for="customer_name" class="form-label">Customer</label>
               <input type="text" name="customer_name" id="customer_name" class="form-control" value="<?php echo sales_h($state["customer_name"]); ?>" placeholder="Type and press F2">
-              <div class="form-text">F2 finds a customer. F3 opens the customer form. A blank state, or Tamil Nadu, uses CGST and SGST.</div>
+              <!-- <div class="form-text">F2 finds a customer. F3 opens the customer form. A blank state, or Tamil Nadu, uses CGST and SGST.</div> -->
             </div>
-            <div class="col-lg-4">
+            <div class="col-sm-2">
               <label for="salesman_name" class="form-label">Salesman</label>
               <input type="text" name="salesman_name" id="salesman_name" class="form-control" value="<?php echo sales_h($state["salesman_name"]); ?>" placeholder="Type and press F2">
-              <div class="form-text">F2 finds a salesman. F3 opens the salesman form.</div>
+              <!-- <div class="form-text">F2 finds a salesman. F3 opens the salesman form.</div> -->
             </div>
-            <div class="col-lg-4">
+            <div class="col-sm-2">
+              <input type="hidden" name="print_bill" value="0">
+              <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" name="print_bill" id="print_bill" value="1" <?php echo $state["print_bill"] ? "checked" : ""; ?>>
+                <label class="form-check-label" for="print_bill">Bill Print</label>
+              </div>
+
+              
+              <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" name="sales_return_bill" value="1" id="sales_return_bill">
+                <label class="form-check-label" style="color:red">Sales Return</label>
+              </div>
+            
+            </div>
+            
+
+            <!-- <div class="col-sm-3">
               <div class="row g-2">
                 <div class="col-md-6">
                   <label class="form-label" for="bill_no">Bill No.</label>
@@ -245,7 +275,7 @@ include(DIR_URL . "includes/sidebar.php");
                   <label class="form-label" for="bill_date">Bill Date</label>
                   <input type="text" id="bill_date" class="form-control" value="<?php echo sales_h($state["bill_date"]); ?>" readonly>
                 </div>
-                <div class="col-6">
+                <div class="col-md-6">
                   <input type="hidden" name="print_bill" value="0">
                   <div class="form-check mt-2">
                     <input class="form-check-input" type="checkbox" name="print_bill" id="print_bill" value="1" <?php echo $state["print_bill"] ? "checked" : ""; ?>>
@@ -253,14 +283,15 @@ include(DIR_URL . "includes/sidebar.php");
                  
                   </div>
                 </div>
-                <div class="col-6">
+                <div class="col-md-6">
                   <div class="form-check mt-2">
                     <input class="form-check-input" type="checkbox" name="sales_return_bill" value="1" id="sales_return_bill">
                     <label class="form-check-label" style="color:red">Sales Return</label>
                   </div>
                 </div>
               </div>
-            </div>
+            </div> -->
+            
           </div>
         </div>
       </div>
@@ -269,33 +300,33 @@ include(DIR_URL . "includes/sidebar.php");
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <h5 class="card-title mb-0">Sales</h5>
-            <button type="button" class="btn btn-sm btn-light" id="addSaleRow">Add line</button>
+            <button type="button" class="btn btn-sm btn-light" id="addSaleRow" style="font-size: 10px;font-weight: bold;">Add line</button>
           </div>
-          <p class="form-text">Scan a barcode and press Enter. F2 searches barcode. F3 searches article. Only items with stock on hand are listed. Choosing an item from the popup goes to the next row. Qty stays editable; Enter in quantity still adds the next line.</p>
-          <div class="table-responsive">
+          <!-- <p class="form-text">Scan a barcode and press Enter. F2 searches barcode. F3 searches article. Only items with stock on hand are listed. Choosing an item from the popup goes to the next row. Qty stays editable; Enter in quantity still adds the next line.</p> -->
+          <div class="table-responsive sales-table-scroll">
             <table class="table table-sm entry-grid table-bordered" id="saleTable">
               <thead>
                 <tr>
-                  <th>S.No</th>
-                  <th>Picture</th>
-                  <th>Barcode</th>
-                  <th>Description</th>
-                  <th class="col-hidden">HSN</th>
-                  <th class="col-hidden">Tax</th>
-                  <th>MRP</th>
-                  <th>Selling</th>
-                  <th class="col-hidden">Land</th>
-                  <th>Qty</th>
-                  <th>Amount</th>
-                  <th>Discount</th>
-                  <th class="col-hidden">Taxable</th>
-                  <th class="col-hidden">CGST</th>
-                  <th class="col-hidden">SGST</th>
-                  <th class="col-hidden">IGST</th>
-                  <th class="col-hidden">Profit</th>
-                  <th class="col-hidden">Profit %</th>
-                  <th class="col-hidden">ID</th>
-                  <th></th>
+                  <th style="background:#012970;color:white">S.No</th>
+                  <th style="background:#012970;color:white">Picture</th>
+                  <th style="background:#012970;color:white">Barcode</th>
+                  <th style="background:#012970;color:white">Description</th>
+                  <th style="background:#012970;color:white" class="col-hidden">HSN</th>
+                  <th style="background:#012970;color:white" class="col-hidden">Tax</th>
+                  <th style="background:#012970;color:white">MRP</th>
+                  <th style="background:#012970;color:white">Selling</th>
+                  <th style="background:#012970;color:white" class="col-hidden">Land</th>
+                  <th style="background:#012970;color:white">Qty</th>
+                  <th style="background:#012970;color:white">Amount</th>
+                  <th style="background:#012970;color:white">Discount</th>
+                  <th style="background:#012970;color:white" class="col-hidden">Taxable</th>
+                  <th style="background:#012970;color:white" class="col-hidden">CGST</th>
+                  <th style="background:#012970;color:white" class="col-hidden">SGST</th>
+                  <th style="background:#012970;color:white" class="col-hidden">IGST</th>
+                  <th style="background:#012970;color:white" class="col-hidden">Profit</th>
+                  <th style="background:#012970;color:white" class="col-hidden">Profit %</th>
+                  <th style="background:#012970;color:white" class="col-hidden">ID</th>
+                  <th style="background:#012970;color:white"></th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -310,7 +341,7 @@ include(DIR_URL . "includes/sidebar.php");
             <h5 class="card-title mb-0" style="color:red">Sales Return</h5>
             <button type="button" class="btn btn-sm btn-danger" id="addReturnRow">Add line</button>
           </div>
-          <p class="form-text">The same barcode is listed from item master even when stock is zero. F2 searches barcode. F3 searches article. Choosing an item from the popup goes to the next row. Qty stays editable; Enter in quantity still adds the next line.</p>
+          <!-- <p class="form-text">The same barcode is listed from item master even when stock is zero. F2 searches barcode. F3 searches article. Choosing an item from the popup goes to the next row. Qty stays editable; Enter in quantity still adds the next line.</p> -->
           <div class="table-responsive">
             <table class="table table-sm entry-grid table-bordered" id="returnTable">
               <thead>
@@ -348,7 +379,7 @@ include(DIR_URL . "includes/sidebar.php");
           <div class="card">
             <div class="card-body">
               <h5 class="card-title">Receipt</h5>
-              <p class="form-text">A new bill puts the full amount in UPI. Split across cash, card, and UPI if needed. The three amounts must equal the bill amount.</p>
+              <!-- <p class="form-text">A new bill puts the full amount in UPI. Split across cash, card, and UPI if needed. The three amounts must equal the bill amount.</p> -->
               <div class="row g-2">
                 <div class="col-md-4">
                   <label class="form-label" for="pay_cash">Cash</label>
@@ -364,6 +395,10 @@ include(DIR_URL . "includes/sidebar.php");
                 </div>
               </div>
             </div>
+          </div>
+          <div id="billNote" class="bill-note bill-note-muted" role="status">
+            <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+            <span class="bill-note-text">Add a sales or sales return line.</span>
           </div>
         </div>
         <div class="col-lg-5">
@@ -384,7 +419,7 @@ include(DIR_URL . "includes/sidebar.php");
                   <th>Sale discount</th>
                   <td colspan="2"><input type="number" min="0" step="1" id="sale_discount_amount" class="form-control form-control-sm text-end" value="0"></td>
                 </tr>
-                <tr>
+                <tr style="display: none;">
                   <th>Sale others</th>
                   <td colspan="2"><input type="number" step="0.01" name="sale_others" id="sale_others" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["sale_others"]); ?>"></td>
                 </tr>
@@ -392,20 +427,20 @@ include(DIR_URL . "includes/sidebar.php");
                   <th>Sales amount</th>
                   <td colspan="2" id="saleAmount" class="text-end">0</td>
                 </tr>
-                <tr>
+                <tr style="display: none;">
                   <th>Return total</th>
                   <td id="returnQtyTotal" class="text-center">0</td>
                   <td id="returnGross" class="text-end">0</td>
                 </tr>
-                <tr>
+                <tr style="display: none;">
                   <th>Return discount %</th>
                   <td colspan="2"><input type="number" min="0" max="100" step="0.01" name="return_discount_percent" id="return_discount_percent" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["return_discount_percent"]); ?>"></td>
                 </tr>
-                <tr>
+                <tr style="display: none;">
                   <th>Return discount</th>
                   <td colspan="2"><input type="number" min="0" step="1" id="return_discount_amount" class="form-control form-control-sm text-end" value="0"></td>
                 </tr>
-                <tr>
+                <tr style="display: none;">
                   <th>Return others</th>
                   <td colspan="2"><input type="number" step="0.01" name="return_others" id="return_others" class="form-control form-control-sm text-end" value="<?php echo sales_h($state["return_others"]); ?>"></td>
                 </tr>
@@ -414,17 +449,12 @@ include(DIR_URL . "includes/sidebar.php");
                   <td colspan="2" id="returnAmount" class="text-end">0</td>
                 </tr>
                 <tr>
-                  <th>Bill amount</th>
-                  <td id="billQtyTotal" class="text-center fw-bold">0</td>
-                  <td id="billAmount" class="text-end fw-bold">0</td>
+                  <th style="font-size: 15px;font-weight: bold;color:green">Bill amount</th>
+                  <td style="font-size:23px;font-weight:bold" id="billQtyTotal" class="text-center fw-bold">0</td>
+                  <td style="font-size:23px;font-weight:bold" id="billAmount" class="text-end fw-bold">0</td>
                 </tr>
               </table>
-              <div id="billNote" class="small mb-2"></div>
-              <button type="submit" name="save" id="saveBill" class="btn btn-primary" disabled>Save</button>
-              <?php if (!$state["locked"]) { ?>
-                <button type="submit" name="hold" id="holdBill" class="btn btn-outline-primary" disabled>Hold</button>
-                <button type="button" id="retrieveHold" class="btn btn-outline-secondary">Retrieve Hold</button>
-              <?php } ?>
+              <button type="submit" name="save" id="saveBill" class="btn btn-primary w-100" disabled>Save</button>
             </div>
           </div>
         </div>
@@ -486,6 +516,19 @@ salesReturnBill.addEventListener("change", function () {
 });
 </script>
 <script src="<?php echo BASE_URL; ?>assets/js/item-picture.js?v=2"></script>
-<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=14"></script>
-
+<script src="<?php echo BASE_URL; ?>assets/js/sales-entry.js?v=15"></script>
+<style>
+  .sales-table-scroll {
+    height: 180px;
+    max-height: 150px;
+    overflow-y: auto;
+    overflow-x: auto;
+}
+#saleTable thead th {
+    position: sticky;
+    top: 0;
+    background: #f8f9fa;
+    z-index: 2;
+}
+</style>
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>
