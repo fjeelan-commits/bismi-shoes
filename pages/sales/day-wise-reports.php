@@ -204,7 +204,7 @@ if (isset($_GET["download"])) {
         $sheet[] = array("", "", "", "Total", $billTotals["sale"], $billTotals["return"], $billTotals["qty"], $billTotals["bill"], $billTotals["cash"], $billTotals["card"], $billTotals["upi"], $billTotals["pay"], "", "", "", "", "Total", $expenseTotals["cash"], $expenseTotals["bank"], $expenseTotals["total"]);
     }
     $stamp = ($from !== "" ? $from : "start") . "_to_" . ($to !== "" ? $to : "end");
-    report_xls("DayWise_" . $stamp . ".xls", array("Day Wise" => $sheet));
+    report_xls("DayWiseSalesWithExpense_" . $stamp . ".xls", array("Day Wise Sales With Expense" => $sheet));
 }
 $excelQuery = http_build_query(array(
     "from" => $from,
@@ -221,12 +221,13 @@ include(DIR_URL . "includes/sidebar.php");
 
 <main id="main" class="main">
   <div class="pagetitle">
-    <h1>Day Wise</h1>
+    <h1>Day Wise Sales With Expense</h1>
     <nav>
       <ol class="breadcrumb">
         <li class="breadcrumb-item"><a href="<?php echo BASE_URL; ?>dashboard.php">Home</a></li>
         <li class="breadcrumb-item">Sales</li>
-        <li class="breadcrumb-item active">Day Wise</li>
+        <li class="breadcrumb-item">Sales Report</li>
+        <li class="breadcrumb-item active">Day Wise Sales With Expense</li>
       </ol>
     </nav>
   </div>

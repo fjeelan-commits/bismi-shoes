@@ -5,7 +5,9 @@
     $masterPages = array('supplier-master.php', 'customer-master.php', 'salesman-master.php', 'name-master.php', 'addless-master.php', 'item-master.php', 'expense-master.php', 'receipt-master.php');
     $mastersOpen = in_array($currentPage, $masterPages, true);
     $purchaseOpen = in_array($currentPage, array('purchase-entry.php', 'purchase-list.php', 'purchase-print.php', 'purchase-return-entry.php', 'purchase-return-list.php', 'purchase-return-print.php'), true);
-    $salesOpen = in_array($currentPage, array('sales-entry.php', 'sales-list.php', 'sales-print.php', 'day-wise-reports.php'), true);
+    $salesReportPages = array('day-wise-sales.php', 'day-wise-reports.php');
+    $salesReportOpen = in_array($currentPage, $salesReportPages, true);
+    $salesOpen = in_array($currentPage, array('sales-entry.php', 'sales-list.php', 'sales-print.php'), true) || $salesReportOpen;
     $paymentOpen = in_array($currentPage, array('payment-entry.php', 'payment-list.php', 'payment-print.php', 'payment-ledger.php'), true);
     $receiptOpen = in_array($currentPage, array('receipt-entry.php', 'receipt-list.php', 'receipt-print.php'), true);
     $accountsOpen = $paymentOpen || $receiptOpen;
@@ -128,13 +130,31 @@
           </li>
           <li>
             <a href="<?php echo BASE_URL; ?>pages/sales/sales-list.php" class="<?php echo ($currentPage === 'sales-list.php' || $currentPage === 'sales-print.php') ? 'active' : ''; ?>">
-              <i class="bi bi-circle"></i><span>Reports</span>
+              <!-- <i class="bi bi-circle"></i><span>Reports</span> -->
+              <i class="bi bi-circle"></i><span>Bill List</span>
             </a>
           </li>
           <li>
-            <a href="<?php echo BASE_URL; ?>pages/sales/day-wise-reports.php" class="<?php echo ($currentPage === 'day-wise-reports.php') ? 'active' : ''; ?>">
-              <i class="bi bi-circle"></i><span>Day Wise</span>
+            <a class="nav-link <?php echo $salesReportOpen ? '' : 'collapsed'; ?>" data-bs-target="#sales-report-nav" data-bs-toggle="collapse" aria-expanded="<?php echo $salesReportOpen ? 'true' : 'false'; ?>" href="#">
+              <i class="bi bi-circle"></i><span>Sales Report</span><i class="bi bi-chevron-down ms-auto"></i>
             </a>
+            <ul id="sales-report-nav" class="nav-content collapse ps-3 <?php echo $salesReportOpen ? 'show' : ''; ?>" data-bs-parent="#sales-nav">
+            <li>
+                <a href="<?php echo BASE_URL; ?>pages/sales/daily-sales.php" class="<?php echo $currentPage === 'daily-sales.php' ? 'active' : ''; ?>">
+                  <i class="bi bi-circle"></i><span>Daily Sales</span>
+                </a>
+              </li>
+              <li>
+                <a href="<?php echo BASE_URL; ?>pages/sales/day-wise-sales.php" class="<?php echo $currentPage === 'day-wise-sales.php' ? 'active' : ''; ?>">
+                  <i class="bi bi-circle"></i><span>Day Wise Sales</span>
+                </a>
+              </li>
+              <li>
+                <a href="<?php echo BASE_URL; ?>pages/sales/day-wise-reports.php" class="<?php echo $currentPage === 'day-wise-reports.php' ? 'active' : ''; ?>">
+                  <i class="bi bi-circle"></i><span>Day Wise Sales With Expense</span>
+                </a>
+              </li>
+            </ul>
           </li>
         </ul>
       </li>
