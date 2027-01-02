@@ -11,12 +11,6 @@
   var lookupResults = document.getElementById("lookupResults");
   var lookupTimer = null;
   var lookupState = null;
-  var books = cfg.books || { cash: "0.00", bank: "0.00" };
-
-  function receiveThrough() {
-    var checked = form.querySelector("input[name='receive_through']:checked");
-    return checked && checked.value === "cash" ? "cash" : "bank";
-  }
 
   function post(body) {
     return fetch(cfg.lookupUrl, {
@@ -77,7 +71,16 @@
   }
 
   function refreshAvailable() {
-    document.getElementById("available").value = receiveThrough() === "cash" ? books.cash : books.bank;
+    var body = new URLSearchParams();
+    body.set("action", "mode_balance");
+    body.set("receive_mode", document.getElementById("receive_mode").value);
+    body.set("on_date", document.getElementById("receipt_date").value || "");
+    body.set("exclude_receipt_id", document.getElementById("receipt_id").value || "0");
+    post(body).then(function (data) {
+      if (data && data.ok) {
+        document.getElementById("available").value = data.balance;
+      }
+    });
   }
 
   function refreshBalance() {
@@ -107,9 +110,9 @@
 
   form.addEventListener("keydown", function (event) {
     var target = event.target;
-    if (event.key === "Enter" && target.tagName === "INPUT") {
+    if (event.key === "Enter" && (target.tagName === "INPUT" || target.tagName === "SELECT")) {
       event.preventDefault();
-      var inputs = Array.prototype.slice.call(form.querySelectorAll("input:not([type=hidden]):not([readonly]):not([type=radio])"));
+      var inputs = Array.prototype.slice.call(form.querySelectorAll("input:not([type=hidden]):not([readonly]), select"));
       var index = inputs.indexOf(target);
       if (index >= 0 && inputs[index + 1]) {
         inputs[index + 1].focus();
@@ -138,11 +141,11 @@
     }
   });
 
-  form.querySelectorAll("input[name='receive_through']").forEach(function (radio) {
-    radio.addEventListener("change", refreshAvailable);
+  document.getElementById("receive_mode").addEventListener("change", refreshAvailable);
+  document.getElementById("receipt_date").addEventListener("change", function () {
+    refreshBalance();
+    refreshAvailable();
   });
-
-  document.getElementById("receipt_date").addEventListener("change", refreshBalance);
   document.getElementById("lookupClose").addEventListener("click", closeLookup);
   modal.addEventListener("click", function (event) {
     if (event.target === modal) {

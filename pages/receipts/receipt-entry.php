@@ -9,6 +9,9 @@ $schemaError = payment_ensure_schema($con);
 $error = $schemaError;
 $receiptId = isset($_GET["id"]) ? (int) $_GET["id"] : 0;
 $today = date("Y-m-d");
+$banks = payment_banks($con);
+$defaultBankId = payment_default_bank_id($con);
+$defaultMode = $defaultBankId > 0 ? "bank:" . $defaultBankId : "cash";
 
 $state = array(
     "receipt_id" => 0,
@@ -18,7 +21,7 @@ $state = array(
     "balance" => "",
     "amount" => "",
     "receipt_date" => $today,
-    "receive_through" => "bank",
+    "receive_mode" => $defaultMode,
     "available" => "",
     "particulars" => "",
 );
@@ -37,7 +40,7 @@ if (isset($_POST["save"])) {
     $state["ledger_name"] = isset($_POST["ledger_name"]) ? trim($_POST["ledger_name"]) : "";
     $state["amount"] = isset($_POST["amount"]) ? trim($_POST["amount"]) : "";
     $state["receipt_date"] = isset($_POST["receipt_date"]) ? trim($_POST["receipt_date"]) : $today;
-    $state["receive_through"] = isset($_POST["receive_through"]) && $_POST["receive_through"] === "cash" ? "cash" : "bank";
+    $state["receive_mode"] = isset($_POST["receive_mode"]) ? trim($_POST["receive_mode"]) : $defaultMode;
     $state["particulars"] = isset($_POST["particulars"]) ? trim($_POST["particulars"]) : "";
     if ($receiptId > 0) {
         $existing = payment_fetch_receipt($con, $receiptId);
@@ -58,12 +61,12 @@ if (isset($_POST["save"])) {
     $state["ledger_name"] = $existing["ledger_name"];
     $state["amount"] = $existing["amount"];
     $state["receipt_date"] = $existing["receipt_date"];
-    $state["receive_through"] = $existing["receive_through"];
+    $state["receive_mode"] = $existing["receive_mode"];
     $state["particulars"] = $existing["particulars"];
 }
 
-$books = payment_books($con, 0, (int) $state["receipt_id"]);
-$state["available"] = $state["receive_through"] === "cash" ? $books["cash"] : $books["bank"];
+$mode = payment_parse_mode($state["receive_mode"]);
+$state["available"] = payment_mode_balance($con, $mode["through"] !== "" ? $mode["through"] : "cash", $mode["bank_id"], $state["receipt_date"], 0, (int) $state["receipt_id"]);
 if ((int) $state["ledger_id"] > 0) {
     $state["balance"] = payment_receipt_balance($con, (int) $state["ledger_id"], $state["receipt_date"], (int) $state["receipt_id"]);
 }
@@ -123,15 +126,13 @@ include(DIR_URL . "includes/sidebar.php");
               <input type="date" name="receipt_date" id="receipt_date" class="form-control" value="<?php echo payment_h($state["receipt_date"]); ?>" required>
             </div>
             <div class="col-md-3">
-              <label class="form-label d-block">Received Through</label>
-              <div class="form-check form-check-inline mt-2">
-                <input class="form-check-input" type="radio" name="receive_through" id="receive_through_cash" value="cash" <?php echo $state["receive_through"] === "cash" ? "checked" : ""; ?>>
-                <label class="form-check-label" for="receive_through_cash">Cash</label>
-              </div>
-              <div class="form-check form-check-inline mt-2">
-                <input class="form-check-input" type="radio" name="receive_through" id="receive_through_bank" value="bank" <?php echo $state["receive_through"] !== "cash" ? "checked" : ""; ?>>
-                <label class="form-check-label" for="receive_through_bank">Bank</label>
-              </div>
+              <label class="form-label" for="receive_mode">Received Through</label>
+              <select name="receive_mode" id="receive_mode" class="form-select" required>
+                <option value="cash" <?php echo $state["receive_mode"] === "cash" ? "selected" : ""; ?>>Cash</option>
+                <?php foreach ($banks as $bank) { $modeValue = "bank:" . (int) $bank["id"]; ?>
+                  <option value="<?php echo payment_h($modeValue); ?>" <?php echo $state["receive_mode"] === $modeValue ? "selected" : ""; ?>><?php echo payment_h($bank["name"]); ?></option>
+                <?php } ?>
+              </select>
             </div>
             <div class="col-md-3">
               <label class="form-label" for="available">Available Amount</label>
@@ -167,9 +168,8 @@ window.RECEIPT_ENTRY = <?php echo json_encode(array(
     "lookupUrl" => BASE_URL . "pages/receipts/lookup.php",
     "receiptForm" => BASE_URL . "pages/masters/receipt-master.php?popup=1",
     "state" => $state,
-    "books" => $books,
 ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 </script>
-<script src="<?php echo BASE_URL; ?>assets/js/receipt-entry.js"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/receipt-entry.js?v=2"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>

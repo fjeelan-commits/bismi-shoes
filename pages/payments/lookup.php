@@ -18,6 +18,12 @@ if ($schemaError !== "") {
 
 $action = isset($_POST["action"]) ? $_POST["action"] : "";
 
+if ($action === "paid_to") {
+    $q = isset($_POST["q"]) ? trim($_POST["q"]) : "";
+    echo json_encode(array("ok" => true, "rows" => payment_search_paid_to($con, $q)));
+    exit;
+}
+
 if ($action === "suppliers") {
     $q = isset($_POST["q"]) ? trim($_POST["q"]) : "";
     $like = "%" . $q . "%";
@@ -56,6 +62,19 @@ if ($action === "expenses") {
     exit;
 }
 
+if ($action === "banks") {
+    $rows = array();
+    foreach (payment_banks($con) as $bank) {
+        $rows[] = array(
+            "id" => (int) $bank["id"],
+            "name" => $bank["name"],
+            "is_default" => (int) $bank["is_default"],
+        );
+    }
+    echo json_encode(array("ok" => true, "rows" => $rows));
+    exit;
+}
+
 if ($action === "balance") {
     $partyType = isset($_POST["party_type"]) && $_POST["party_type"] === "expense" ? "expense" : "supplier";
     $partyId = isset($_POST["party_id"]) ? (int) $_POST["party_id"] : 0;
@@ -70,10 +89,31 @@ if ($action === "balance") {
     exit;
 }
 
+if ($action === "mode_balance") {
+    $mode = payment_parse_mode(isset($_POST["pay_mode"]) ? $_POST["pay_mode"] : "");
+    $onDate = payment_valid_date(isset($_POST["on_date"]) ? $_POST["on_date"] : "");
+    $excludePaymentId = isset($_POST["exclude_payment_id"]) ? (int) $_POST["exclude_payment_id"] : 0;
+    $excludeReceiptId = isset($_POST["exclude_receipt_id"]) ? (int) $_POST["exclude_receipt_id"] : 0;
+    if ($mode["through"] === "") {
+        echo json_encode(array("ok" => false, "error" => "Choose a payment mode"));
+        exit;
+    }
+    $balance = payment_mode_balance($con, $mode["through"], $mode["bank_id"], $onDate, $excludePaymentId, $excludeReceiptId);
+    echo json_encode(array("ok" => true, "balance" => $balance));
+    exit;
+}
+
+if ($action === "next_no") {
+    $onDate = payment_valid_date(isset($_POST["on_date"]) ? $_POST["on_date"] : "");
+    echo json_encode(array("ok" => true, "voucher_no" => payment_next_no($con, "payment_voucher", false, $onDate)));
+    exit;
+}
+
 if ($action === "books") {
     $excludePaymentId = isset($_POST["exclude_payment_id"]) ? (int) $_POST["exclude_payment_id"] : 0;
     $excludeReceiptId = isset($_POST["exclude_receipt_id"]) ? (int) $_POST["exclude_receipt_id"] : 0;
-    $books = payment_books($con, $excludePaymentId, $excludeReceiptId);
+    $onDate = payment_valid_date(isset($_POST["on_date"]) ? $_POST["on_date"] : "");
+    $books = payment_books($con, $excludePaymentId, $excludeReceiptId, $onDate);
     echo json_encode(array("ok" => true, "cash" => $books["cash"], "bank" => $books["bank"]));
     exit;
 }

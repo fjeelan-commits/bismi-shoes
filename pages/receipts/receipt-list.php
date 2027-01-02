@@ -47,9 +47,10 @@ if ($to !== "") {
     $params[] = $to;
 }
 
-$sql = "SELECT v.id, v.voucher_no, v.receipt_date, v.amount, v.receive_through, v.particulars, m.name AS ledger_name
+$sql = "SELECT v.id, v.voucher_no, v.receipt_date, v.amount, v.receive_through, v.bank_id, v.particulars, m.name AS ledger_name, b.name AS bank_name
     FROM receipt_voucher v
     JOIN receipt_master m ON m.id = v.receipt_ledger_id
+    LEFT JOIN bank_master b ON b.id = v.bank_id
     WHERE " . implode(" AND ", $where) . "
     ORDER BY v.receipt_date DESC, v.voucher_no DESC";
 $stmt = $con->prepare($sql);
@@ -59,6 +60,7 @@ $list = $stmt->get_result();
 $rows = array();
 if ($list) {
     while ($row = $list->fetch_assoc()) {
+        $row["mode_label"] = payment_mode_label($row["receive_through"], $row["bank_name"]);
         $rows[] = $row;
     }
 }
@@ -71,7 +73,7 @@ if (isset($_GET["download"])) {
             payment_show_date($row["receipt_date"]),
             $row["ledger_name"],
             (float) $row["amount"],
-            $row["receive_through"] === "cash" ? "Cash" : "Bank",
+            $row["mode_label"],
             $row["particulars"],
         );
     }
@@ -157,7 +159,7 @@ include(DIR_URL . "includes/sidebar.php");
                   <td><?php echo payment_h(payment_show_date($row["receipt_date"])); ?></td>
                   <td><?php echo payment_h($row["ledger_name"]); ?></td>
                   <td class="text-end"><?php echo payment_h($row["amount"]); ?></td>
-                  <td><?php echo $row["receive_through"] === "cash" ? "Cash" : "Bank"; ?></td>
+                  <td><?php echo payment_h($row["mode_label"]); ?></td>
                   <td><?php echo payment_h($row["particulars"]); ?></td>
                   <td class="text-nowrap">
                     <a class="btn btn-sm btn-primary" href="receipt-entry.php?id=<?php echo (int) $row["id"]; ?>">Edit</a>

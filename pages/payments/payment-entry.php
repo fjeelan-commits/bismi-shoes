@@ -9,19 +9,53 @@ $schemaError = payment_ensure_schema($con);
 $error = $schemaError;
 $paymentId = isset($_GET["id"]) ? (int) $_GET["id"] : 0;
 $today = date("Y-m-d");
+$banks = payment_banks($con);
+
+function payment_blank_lines($count) {
+    $lines = array();
+    for ($i = 0; $i < $count; $i++) {
+        $lines[] = array(
+            "party_type" => "",
+            "party_id" => "",
+            "party_name" => "",
+            "amount" => "",
+            "particulars" => "",
+        );
+    }
+    return $lines;
+}
+
+function payment_posted_lines() {
+    $lines = array();
+    if (!isset($_POST["lines_json"])) {
+        return $lines;
+    }
+    $decoded = json_decode((string) $_POST["lines_json"], true);
+    if (!is_array($decoded)) {
+        return $lines;
+    }
+    foreach ($decoded as $line) {
+        if (!is_array($line)) {
+            continue;
+        }
+        $lines[] = array(
+            "party_type" => isset($line["party_type"]) ? (string) $line["party_type"] : "",
+            "party_id" => isset($line["party_id"]) ? (string) $line["party_id"] : "",
+            "party_name" => isset($line["party_name"]) ? trim((string) $line["party_name"]) : "",
+            "amount" => isset($line["amount"]) ? trim((string) $line["amount"]) : "",
+            "particulars" => isset($line["particulars"]) ? trim((string) $line["particulars"]) : "",
+        );
+    }
+    return $lines;
+}
 
 $state = array(
     "payment_id" => 0,
-    "voucher_no" => payment_next_no($con, "payment_voucher", false),
-    "party_type" => "supplier",
-    "party_id" => "",
-    "party_name" => "",
-    "balance" => "",
-    "amount" => "",
+    "voucher_no" => payment_next_no($con, "payment_voucher", false, $today),
     "pay_date" => $today,
-    "pay_through" => "bank",
-    "available" => "",
-    "particulars" => "",
+    "pay_mode" => "cash",
+    "balance" => "",
+    "lines" => payment_blank_lines(8),
 );
 
 if (isset($_POST["save"])) {
@@ -34,18 +68,20 @@ if (isset($_POST["save"])) {
     }
     $error = $result["error"];
     $state["payment_id"] = $paymentId;
-    $state["party_type"] = isset($_POST["party_type"]) && $_POST["party_type"] === "expense" ? "expense" : "supplier";
-    $state["party_id"] = isset($_POST["party_id"]) ? (int) $_POST["party_id"] : "";
-    $state["party_name"] = isset($_POST["party_name"]) ? trim($_POST["party_name"]) : "";
-    $state["amount"] = isset($_POST["amount"]) ? trim($_POST["amount"]) : "";
     $state["pay_date"] = isset($_POST["pay_date"]) ? trim($_POST["pay_date"]) : $today;
-    $state["pay_through"] = isset($_POST["pay_through"]) && $_POST["pay_through"] === "cash" ? "cash" : "bank";
-    $state["particulars"] = isset($_POST["particulars"]) ? trim($_POST["particulars"]) : "";
+    $state["pay_mode"] = isset($_POST["pay_mode"]) ? trim($_POST["pay_mode"]) : "cash";
+    $posted = payment_posted_lines();
+    $state["lines"] = count($posted) > 0 ? $posted : payment_blank_lines(8);
+    while (count($state["lines"]) < 8) {
+        $state["lines"][] = array("party_type" => "", "party_id" => "", "party_name" => "", "amount" => "", "particulars" => "");
+    }
     if ($paymentId > 0) {
         $existing = payment_fetch($con, $paymentId);
         if ($existing) {
             $state["voucher_no"] = $existing["voucher_no"];
         }
+    } else {
+        $state["voucher_no"] = payment_next_no($con, "payment_voucher", false, $state["pay_date"]);
     }
 } elseif ($paymentId > 0) {
     $existing = payment_fetch($con, $paymentId);
@@ -56,24 +92,25 @@ if (isset($_POST["save"])) {
     }
     $state["payment_id"] = (int) $existing["id"];
     $state["voucher_no"] = $existing["voucher_no"];
-    $state["party_type"] = $existing["party_type"];
-    $state["party_id"] = (int) $existing["party_id"];
-    $state["party_name"] = $existing["party_name"];
-    $state["amount"] = $existing["amount"];
     $state["pay_date"] = $existing["pay_date"];
-    $state["pay_through"] = $existing["pay_through"];
-    $state["particulars"] = $existing["particulars"];
-}
-
-$books = payment_books($con, (int) $state["payment_id"], 0);
-$state["available"] = $state["pay_through"] === "cash" ? $books["cash"] : $books["bank"];
-if ((int) $state["party_id"] > 0) {
-    if ($state["party_type"] === "expense") {
-        $state["balance"] = payment_expense_balance($con, (int) $state["party_id"], $state["pay_date"], (int) $state["payment_id"]);
-    } else {
-        $state["balance"] = payment_supplier_balance($con, (int) $state["party_id"], (int) $state["payment_id"]);
+    $state["pay_mode"] = $existing["pay_mode"];
+    $state["lines"] = array();
+    foreach ($existing["lines"] as $line) {
+        $state["lines"][] = array(
+            "party_type" => $line["party_type"],
+            "party_id" => (string) $line["party_id"],
+            "party_name" => $line["party_name"],
+            "amount" => $line["amount"],
+            "particulars" => $line["particulars"],
+        );
+    }
+    while (count($state["lines"]) < 8) {
+        $state["lines"][] = array("party_type" => "", "party_id" => "", "party_name" => "", "amount" => "", "particulars" => "");
     }
 }
+
+$mode = payment_parse_mode($state["pay_mode"]);
+$state["balance"] = payment_mode_balance($con, $mode["through"] !== "" ? $mode["through"] : "cash", $mode["bank_id"], $state["pay_date"], (int) $state["payment_id"], 0);
 
 include(DIR_URL . "includes/header.php");
 include(DIR_URL . "includes/navbar.php");
@@ -102,67 +139,79 @@ include(DIR_URL . "includes/sidebar.php");
 
     <form id="paymentForm" method="post" action="payment-entry.php<?php echo $state["payment_id"] ? "?id=" . (int) $state["payment_id"] : ""; ?>" autocomplete="off">
       <input type="hidden" name="payment_id" id="payment_id" value="<?php echo (int) $state["payment_id"]; ?>">
-      <input type="hidden" name="party_id" id="party_id" value="<?php echo payment_h($state["party_id"]); ?>">
+      <input type="hidden" name="lines_json" id="lines_json" value="">
 
       <div class="card">
         <div class="card-body">
           <h5 class="card-title">Payment voucher</h5>
-          <div class="row g-3">
+          <div class="row g-3 mb-3">
             <div class="col-md-3">
               <label class="form-label" for="voucher_no">Voucher No.</label>
               <input type="text" id="voucher_no" class="form-control" value="<?php echo payment_h($state["voucher_no"]); ?>" readonly>
             </div>
             <div class="col-md-3">
-              <label class="form-label d-block">Party Type</label>
-              <div class="form-check form-check-inline mt-2">
-                <input class="form-check-input" type="radio" name="party_type" id="party_type_supplier" value="supplier" <?php echo $state["party_type"] !== "expense" ? "checked" : ""; ?>>
-                <label class="form-check-label" for="party_type_supplier">Supplier</label>
-              </div>
-              <div class="form-check form-check-inline mt-2">
-                <input class="form-check-input" type="radio" name="party_type" id="party_type_expense" value="expense" <?php echo $state["party_type"] === "expense" ? "checked" : ""; ?>>
-                <label class="form-check-label" for="party_type_expense">Expense</label>
-              </div>
+              <label class="form-label" for="pay_date">Voucher Date</label>
+              <input type="date" name="pay_date" id="pay_date" class="form-control" value="<?php echo payment_h($state["pay_date"]); ?>" required>
             </div>
-            <div class="col-md-6">
-              <label for="party_name" class="form-label">Party / Ledger Name</label>
-              <input type="text" name="party_name" id="party_name" class="form-control" value="<?php echo payment_h($state["party_name"]); ?>" placeholder="Type and press F2">
-              <div class="form-text">F2 - Find party | F3 - Open master</div>
+            <div class="col-md-3">
+              <label class="form-label" for="pay_mode">Payment Mode</label>
+              <select name="pay_mode" id="pay_mode" class="form-select" required>
+                <option value="cash" <?php echo $state["pay_mode"] === "cash" ? "selected" : ""; ?>>Cash</option>
+                <?php foreach ($banks as $bank) { $modeValue = "bank:" . (int) $bank["id"]; ?>
+                  <option value="<?php echo payment_h($modeValue); ?>" <?php echo $state["pay_mode"] === $modeValue ? "selected" : ""; ?>><?php echo payment_h($bank["name"]); ?></option>
+                <?php } ?>
+              </select>
             </div>
             <div class="col-md-3">
               <label class="form-label" for="balance">Balance</label>
               <input type="text" id="balance" class="form-control" value="<?php echo payment_h($state["balance"]); ?>" readonly>
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="amount">Paid Amount</label>
-              <input type="number" name="amount" id="amount" class="form-control" min="0.01" step="0.01" value="<?php echo payment_h($state["amount"]); ?>" required>
-            </div>
-            <div class="col-md-3">
-              <label class="form-label" for="pay_date">Paid Date</label>
-              <input type="date" name="pay_date" id="pay_date" class="form-control" value="<?php echo payment_h($state["pay_date"]); ?>" required>
-            </div>
-            <div class="col-md-3">
-              <label class="form-label d-block">Paid Through</label>
-              <div class="form-check form-check-inline mt-2">
-                <input class="form-check-input" type="radio" name="pay_through" id="pay_through_cash" value="cash" <?php echo $state["pay_through"] === "cash" ? "checked" : ""; ?>>
-                <label class="form-check-label" for="pay_through_cash">Cash</label>
-              </div>
-              <div class="form-check form-check-inline mt-2">
-                <input class="form-check-input" type="radio" name="pay_through" id="pay_through_bank" value="bank" <?php echo $state["pay_through"] !== "cash" ? "checked" : ""; ?>>
-                <label class="form-check-label" for="pay_through_bank">Bank</label>
-              </div>
-            </div>
-            <div class="col-md-3">
-              <label class="form-label" for="available">Available Amount</label>
-              <input type="text" id="available" class="form-control" value="<?php echo payment_h($state["available"]); ?>" readonly>
-            </div>
-            <div class="col-md-9">
-              <label class="form-label" for="particulars">Particulars</label>
-              <input type="text" name="particulars" id="particulars" class="form-control" maxlength="255" value="<?php echo payment_h($state["particulars"]); ?>">
-            </div>
-            <div class="col-12">
-              <button type="submit" name="save" class="btn btn-primary">Save</button>
-            </div>
           </div>
+
+          <div class="table-responsive">
+            <table class="table table-bordered align-middle" id="paymentGrid">
+              <thead>
+                <tr>
+                  <th style="width:70px;">Sno.</th>
+                  <th>Paid To</th>
+                  <th style="width:160px;">Paid Amount</th>
+                  <th>Particulars</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($state["lines"] as $index => $line) { ?>
+                <tr class="pay-line">
+                  <td class="sno text-center"><?php echo $index + 1; ?></td>
+                  <td class="paid-to-cell">
+                    <input type="hidden" class="party-type" value="<?php echo payment_h($line["party_type"]); ?>">
+                    <input type="hidden" class="party-id" value="<?php echo payment_h($line["party_id"]); ?>">
+                    <input type="text" class="form-control party-name" value="<?php echo payment_h($line["party_name"]); ?>" placeholder="Type supplier or expense">
+                    <div class="paid-to-suggest" hidden></div>
+                  </td>
+                  <td>
+                    <input type="number" class="form-control line-amount" min="0" step="0.01" value="<?php echo payment_h($line["amount"]); ?>">
+                  </td>
+                  <td>
+                    <input type="text" class="form-control line-particulars" maxlength="255" value="<?php echo payment_h($line["particulars"]); ?>">
+                  </td>
+                </tr>
+                <?php } ?>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th></th>
+                  <th class="text-end">Total</th>
+                  <th class="text-end" id="gridTotal">0.00</th>
+                  <th></th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div class="d-flex justify-content-between align-items-center">
+            <button type="button" class="btn btn-outline-primary" id="addLine">Add row</button>
+            <button type="submit" name="save" class="btn btn-primary px-4">SAVE</button>
+          </div>
+          <div class="form-text mt-2">Type to find supplier or expense. F2 - Find paid to | F3 - Open master</div>
         </div>
       </div>
     </form>
@@ -180,15 +229,41 @@ include(DIR_URL . "includes/sidebar.php");
   </div>
 </div>
 
+<style>
+.paid-to-cell { position: relative; }
+.paid-to-suggest {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  z-index: 20;
+  background: #fff;
+  border: 1px solid #c9d7f2;
+  border-radius: 6px;
+  max-height: 180px;
+  overflow: auto;
+  box-shadow: 0 8px 18px rgba(1, 41, 112, 0.12);
+}
+.paid-to-suggest button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: #fff;
+  padding: 6px 10px;
+}
+.paid-to-suggest button:hover,
+.paid-to-suggest button.active { background: #e7f1ff; }
+</style>
+
 <script>
 window.PAYMENT_ENTRY = <?php echo json_encode(array(
     "lookupUrl" => BASE_URL . "pages/payments/lookup.php",
     "supplierForm" => BASE_URL . "pages/masters/supplier-master.php?popup=1",
     "expenseForm" => BASE_URL . "pages/masters/expense-master.php?popup=1",
+    "bankForm" => BASE_URL . "pages/masters/bank-master.php?popup=1",
     "state" => $state,
-    "books" => $books,
 ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 </script>
-<script src="<?php echo BASE_URL; ?>assets/js/payment-entry.js"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/payment-entry.js?v=3"></script>
 
 <?php include(DIR_URL . "includes/footer.php"); ob_end_flush(); ?>

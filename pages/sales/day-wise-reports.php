@@ -94,7 +94,7 @@ if ($billList) {
     }
 }
 
-$expenseWhere = array("v.party_type = 'expense'");
+$expenseWhere = array("l.party_type = 'expense'");
 $expenseTypes = "";
 $expenseParams = array();
 if ($from !== "") {
@@ -107,11 +107,12 @@ if ($to !== "") {
     $expenseTypes .= "s";
     $expenseParams[] = $to;
 }
-$expenseSql = "SELECT v.id, v.voucher_no, v.pay_date, COALESCE(e.name, '') AS expense_name, v.particulars, v.pay_through, v.amount
-    FROM payment_voucher v
-    LEFT JOIN expense_master e ON e.id = v.expense_id
+$expenseSql = "SELECT v.id, v.voucher_no, v.pay_date, COALESCE(e.name, '') AS expense_name, l.particulars, v.pay_through, l.amount
+    FROM payment_voucher_lines l
+    JOIN payment_voucher v ON v.id = l.payment_id
+    LEFT JOIN expense_master e ON e.id = l.expense_id
     WHERE " . implode(" AND ", $expenseWhere) . "
-    ORDER BY v.pay_date DESC, v.voucher_no DESC";
+    ORDER BY v.pay_date DESC, v.voucher_no DESC, l.sno";
 $expenseStmt = $con->prepare($expenseSql);
 purchase_bind($expenseStmt, $expenseTypes, $expenseParams);
 $expenseStmt->execute();

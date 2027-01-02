@@ -41,7 +41,7 @@ include(DIR_URL . "includes/sidebar.php");
             <div class="col-md-6 text-md-end">
               <div><strong>Voucher No.:</strong> <?php echo payment_h($bill["voucher_no"]); ?></div>
               <div><strong>Date:</strong> <?php echo payment_h(payment_show_date($bill["receipt_date"])); ?></div>
-              <div><strong>Received Through:</strong> <?php echo $bill["receive_through"] === "cash" ? "Cash" : "Bank"; ?></div>
+              <div><strong>Received Through:</strong> <?php echo payment_h($bill["mode_label"]); ?></div>
               <div><strong>Amount:</strong> <?php echo payment_h($bill["amount"]); ?></div>
             </div>
           </div>

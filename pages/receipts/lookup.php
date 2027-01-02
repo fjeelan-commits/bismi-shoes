@@ -44,9 +44,23 @@ if ($action === "balance") {
     exit;
 }
 
+if ($action === "mode_balance") {
+    $mode = payment_parse_mode(isset($_POST["receive_mode"]) ? $_POST["receive_mode"] : (isset($_POST["pay_mode"]) ? $_POST["pay_mode"] : ""));
+    $onDate = payment_valid_date(isset($_POST["on_date"]) ? $_POST["on_date"] : "");
+    $excludeReceiptId = isset($_POST["exclude_receipt_id"]) ? (int) $_POST["exclude_receipt_id"] : 0;
+    if ($mode["through"] === "") {
+        echo json_encode(array("ok" => false, "error" => "Choose Cash or a bank"));
+        exit;
+    }
+    $balance = payment_mode_balance($con, $mode["through"], $mode["bank_id"], $onDate, 0, $excludeReceiptId);
+    echo json_encode(array("ok" => true, "balance" => $balance));
+    exit;
+}
+
 if ($action === "books") {
     $excludeReceiptId = isset($_POST["exclude_receipt_id"]) ? (int) $_POST["exclude_receipt_id"] : 0;
-    $books = payment_books($con, 0, $excludeReceiptId);
+    $onDate = payment_valid_date(isset($_POST["on_date"]) ? $_POST["on_date"] : "");
+    $books = payment_books($con, 0, $excludeReceiptId, $onDate);
     echo json_encode(array("ok" => true, "cash" => $books["cash"], "bank" => $books["bank"]));
     exit;
 }

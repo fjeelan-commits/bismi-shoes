@@ -246,13 +246,14 @@ function daily_sales_bills($con, $date) {
 function daily_sales_cash_payments($con, $date) {
     $rows = array();
     $stmt = $con->prepare(
-        "SELECT v.id, v.voucher_no, v.pay_date, v.party_type, v.amount, v.particulars,
+        "SELECT v.id, v.voucher_no, v.pay_date, l.party_type, l.amount, l.particulars,
             s.supplier_name, e.name AS expense_name
-         FROM payment_voucher v
-         LEFT JOIN supplier_master s ON s.supp_id = v.supplier_id
-         LEFT JOIN expense_master e ON e.id = v.expense_id
+         FROM payment_voucher_lines l
+         JOIN payment_voucher v ON v.id = l.payment_id
+         LEFT JOIN supplier_master s ON s.supp_id = l.supplier_id
+         LEFT JOIN expense_master e ON e.id = l.expense_id
          WHERE v.pay_date = ? AND v.pay_through = 'cash'
-         ORDER BY v.voucher_no"
+         ORDER BY v.voucher_no, l.sno"
     );
     $stmt->bind_param("s", $date);
     $stmt->execute();

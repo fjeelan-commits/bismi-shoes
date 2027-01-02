@@ -35,16 +35,43 @@ include(DIR_URL . "includes/sidebar.php");
           </div>
           <div class="row mb-3">
             <div class="col-md-6">
-              <div><strong>Party Type:</strong> <?php echo $bill["party_type"] === "expense" ? "Expense" : "Supplier"; ?></div>
-              <div><strong>Party:</strong> <?php echo payment_h($bill["party_name"]); ?></div>
-              <div><strong>Particulars:</strong> <?php echo payment_h($bill["particulars"]); ?></div>
+              <div><strong>Voucher No.:</strong> <?php echo payment_h($bill["voucher_no"]); ?></div>
+              <div><strong>Payment Mode:</strong> <?php echo payment_h($bill["mode_label"]); ?></div>
             </div>
             <div class="col-md-6 text-md-end">
-              <div><strong>Voucher No.:</strong> <?php echo payment_h($bill["voucher_no"]); ?></div>
-              <div><strong>Date:</strong> <?php echo payment_h(payment_show_date($bill["pay_date"])); ?></div>
-              <div><strong>Paid Through:</strong> <?php echo $bill["pay_through"] === "cash" ? "Cash" : "Bank"; ?></div>
+              <div><strong>Voucher Date:</strong> <?php echo payment_h(payment_show_date($bill["pay_date"])); ?></div>
               <div><strong>Amount:</strong> <?php echo payment_h($bill["amount"]); ?></div>
             </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-bordered">
+              <thead>
+                <tr>
+                  <th>Sno.</th>
+                  <th>Paid To</th>
+                  <th class="text-end">Paid Amount</th>
+                  <th>Particulars</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($bill["lines"] as $line) { ?>
+                  <tr>
+                    <td><?php echo (int) $line["sno"]; ?></td>
+                    <td><?php echo payment_h($line["party_name"]); ?></td>
+                    <td class="text-end"><?php echo payment_h($line["amount"]); ?></td>
+                    <td><?php echo payment_h($line["particulars"]); ?></td>
+                  </tr>
+                <?php } ?>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th></th>
+                  <th class="text-end">Total</th>
+                  <th class="text-end"><?php echo payment_h($bill["amount"]); ?></th>
+                  <th></th>
+                </tr>
+              </tfoot>
+            </table>
           </div>
         </div>
       </div>

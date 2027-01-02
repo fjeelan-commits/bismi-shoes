@@ -51,16 +51,15 @@ if ($to !== "") {
     $params[] = $to;
 }
 if ($partyType !== "") {
-    $where[] = "v.party_type = ?";
+    $where[] = "EXISTS (SELECT 1 FROM payment_voucher_lines l WHERE l.payment_id = v.id AND l.party_type = ?)";
     $types .= "s";
     $params[] = $partyType;
 }
 
-$sql = "SELECT v.id, v.voucher_no, v.pay_date, v.party_type, v.amount, v.pay_through, v.particulars,
-        s.supplier_name, e.name AS expense_name
+$sql = "SELECT v.id, v.voucher_no, v.pay_date, v.amount, v.pay_through, v.bank_id, b.name AS bank_name,
+        (SELECT COUNT(*) FROM payment_voucher_lines l WHERE l.payment_id = v.id) AS line_count
     FROM payment_voucher v
-    LEFT JOIN supplier_master s ON s.supp_id = v.supplier_id
-    LEFT JOIN expense_master e ON e.id = v.expense_id
+    LEFT JOIN bank_master b ON b.id = v.bank_id
     WHERE " . implode(" AND ", $where) . "
     ORDER BY v.pay_date DESC, v.voucher_no DESC";
 $stmt = $con->prepare($sql);
@@ -70,22 +69,20 @@ $list = $stmt->get_result();
 $rows = array();
 if ($list) {
     while ($row = $list->fetch_assoc()) {
-        $row["party_name"] = $row["party_type"] === "expense" ? (string) $row["expense_name"] : (string) $row["supplier_name"];
+        $row["mode_label"] = payment_mode_label($row["pay_through"], $row["bank_name"]);
         $rows[] = $row;
     }
 }
 
 if (isset($_GET["download"])) {
-    $sheet = array(array("Voucher No", "Date", "Party Type", "Party", "Amount", "Through", "Particulars"));
+    $sheet = array(array("Voucher No", "Date", "Payment Mode", "Lines", "Amount"));
     foreach ($rows as $row) {
         $sheet[] = array(
             $row["voucher_no"],
             payment_show_date($row["pay_date"]),
-            $row["party_type"] === "expense" ? "Expense" : "Supplier",
-            $row["party_name"],
+            $row["mode_label"],
+            (int) $row["line_count"],
             (float) $row["amount"],
-            $row["pay_through"] === "cash" ? "Cash" : "Bank",
-            $row["particulars"],
         );
     }
     $stamp = ($from !== "" ? $from : "start") . "_to_" . ($to !== "" ? $to : "end");
@@ -140,7 +137,7 @@ include(DIR_URL . "includes/sidebar.php");
             <input type="date" class="form-control" id="to" name="to" value="<?php echo payment_h($to); ?>">
           </div>
           <div class="col-md-3">
-            <label class="form-label" for="party_type">Party Type</label>
+            <label class="form-label" for="party_type">Has Party Type</label>
             <select class="form-select" id="party_type" name="party_type">
               <option value="">All</option>
               <option value="supplier" <?php echo $partyType === "supplier" ? "selected" : ""; ?>>Supplier</option>
@@ -164,11 +161,9 @@ include(DIR_URL . "includes/sidebar.php");
               <tr>
                 <th>Voucher No.</th>
                 <th>Date</th>
-                <th>Type</th>
-                <th>Party</th>
+                <th>Payment Mode</th>
+                <th class="text-end">Lines</th>
                 <th class="text-end">Amount</th>
-                <th>Through</th>
-                <th>Particulars</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -177,11 +172,9 @@ include(DIR_URL . "includes/sidebar.php");
                 <tr>
                   <td><?php echo payment_h($row["voucher_no"]); ?></td>
                   <td><?php echo payment_h(payment_show_date($row["pay_date"])); ?></td>
-                  <td><?php echo $row["party_type"] === "expense" ? "Expense" : "Supplier"; ?></td>
-                  <td><?php echo payment_h($row["party_name"]); ?></td>
+                  <td><?php echo payment_h($row["mode_label"]); ?></td>
+                  <td class="text-end"><?php echo (int) $row["line_count"]; ?></td>
                   <td class="text-end"><?php echo payment_h($row["amount"]); ?></td>
-                  <td><?php echo $row["pay_through"] === "cash" ? "Cash" : "Bank"; ?></td>
-                  <td><?php echo payment_h($row["particulars"]); ?></td>
                   <td class="text-nowrap">
                     <a class="btn btn-sm btn-primary" href="payment-entry.php?id=<?php echo (int) $row["id"]; ?>">Edit</a>
                     <a class="btn btn-sm btn-secondary" href="payment-print.php?id=<?php echo (int) $row["id"]; ?>">Reprint</a>
@@ -192,7 +185,7 @@ include(DIR_URL . "includes/sidebar.php");
                   </td>
                 </tr>
               <?php } } else { ?>
-                <tr><td colspan="8" class="text-center">No payments yet</td></tr>
+                <tr><td colspan="6" class="text-center">No payments yet</td></tr>
               <?php } ?>
             </tbody>
           </table>

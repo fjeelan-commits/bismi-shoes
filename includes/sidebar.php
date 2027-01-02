@@ -2,7 +2,7 @@
   <?php
     $currentPage = basename($_SERVER['PHP_SELF']);
     $masterType = isset($_GET['type']) ? $_GET['type'] : '';
-    $masterPages = array('supplier-master.php', 'customer-master.php', 'salesman-master.php', 'name-master.php', 'addless-master.php', 'item-master.php', 'expense-master.php', 'receipt-master.php');
+    $masterPages = array('supplier-master.php', 'customer-master.php', 'salesman-master.php', 'name-master.php', 'addless-master.php', 'item-master.php', 'expense-master.php', 'receipt-master.php', 'bank-master.php');
     $mastersOpen = in_array($currentPage, $masterPages, true);
     $purchaseOpen = in_array($currentPage, array('purchase-entry.php', 'purchase-list.php', 'purchase-print.php', 'purchase-return-entry.php', 'purchase-return-list.php', 'purchase-return-print.php'), true);
     $salesReportPages = array('daily-sales.php', 'day-wise-sales.php', 'day-wise-reports.php');
@@ -85,6 +85,11 @@
           <li>
             <a href="<?php echo BASE_URL; ?>pages/masters/receipt-master.php" class="<?php echo $currentPage === 'receipt-master.php' ? 'active' : ''; ?>">
               <i class="bi bi-circle"></i><span>Receipt</span>
+            </a>
+          </li>
+          <li>
+            <a href="<?php echo BASE_URL; ?>pages/masters/bank-master.php" class="<?php echo $currentPage === 'bank-master.php' ? 'active' : ''; ?>">
+              <i class="bi bi-circle"></i><span>Bank</span>
             </a>
           </li>
         </ul>
