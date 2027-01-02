@@ -383,8 +383,8 @@ if ($bare) {
     width: 100%;
     max-width: 100%;
     height: auto;
-    /* margin: 0 auto 2px; */
-    margin: 50px auto 10px;
+    margin: 25px auto 12px;
+    /* margin: 50px auto 10px; */
     object-fit: contain;
   }
   .sales-slip header p {
@@ -418,7 +418,7 @@ if ($bare) {
   .sales-slip .grand { font-size: 16px; font-weight: 700; margin-top: 1px; line-height: 1.15; }
   .sales-slip .gst-note { display: block; text-align: center; margin: 1px 0; font-size: 12px; }
   .sales-slip .paid { font-weight: 700; }
-  .sales-slip .thanks { display: block; text-align: center; margin: 10px 0 50px; font-size: 12px; }
+  .sales-slip .thanks { display: block; text-align: center; margin: 12px 0 10px; font-size: 12px; }
   @media print {
     @page {
       size: 80mm 160mm;

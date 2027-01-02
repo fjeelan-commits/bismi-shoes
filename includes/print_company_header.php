@@ -55,7 +55,7 @@ if ($printCompanyVariant === "slip") {
         if ($printCity !== "" && $printPincode !== "") {
             $printCityLine = $printCity . " - " . $printPincode;
         } else {
-            $printCityLine = trim($printCity . " " . $printPincode);
+            $printCityLine = trim($printCity . " " .  $printPincode);
         }
     }
 ?>
@@ -64,12 +64,14 @@ if ($printCompanyVariant === "slip") {
           <?php if ($company) { ?>
             <?php foreach (array("address1", "address2", "address3") as $addressKey) { ?>
               <?php if (trim((string) $company[$addressKey]) !== "") { ?>
-                <p><?php echo print_company_h($company[$addressKey]); ?></p>
+                <p><?php echo print_company_h($company[$addressKey]); ?>
               <?php } ?>
             <?php } ?>
-            <?php if ($printCityLine !== "") { ?>
+            <?php echo ", ". $printCity . " - " . substr($printPincode,"-2"); ?></p>
+            
+            <!-- <?php if ($printCityLine !== "") { ?>
               <p><?php echo print_company_h($printCityLine); ?></p>
-            <?php } ?>
+            <?php } ?> -->
             <?php if (trim((string) $company["contact"]) !== "") { ?>
               <p>Ph: <?php echo print_company_h(print_company_phone($company["contact"])); ?></p>
             <?php } ?>

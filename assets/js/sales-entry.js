@@ -710,7 +710,8 @@
 
   function itemChoiceLabel(row) {
     // return row.barcode + " / " + row.article + " / " + row.color + " / " + row.size + " / MRP " + row.mrp + " / " + row.selling_price + " / On hand " + row.qty_on_hand;
-    return row.barcode + " / " + row.article + " / " + row.color + " / " + row.size + " / " + row.selling_price + " / On hand " + row.qty_on_hand;
+    // return row.barcode + " / " + row.article + " / " + row.color + " / " + row.size + " / " + row.selling_price + " / On hand " + row.qty_on_hand;
+    return row.barcode + " / " + row.article + " / " + row.color + " / " + row.size + " / " + row.selling_price + " /  " + row.qty_on_hand;
   }
 
   function openItemSearch(inputEl, search) {
@@ -748,7 +749,8 @@
           q: "",
           label: function (row) {
             // return row.description + " / HSN " + row.hsn + " / " + row.tax + " / MRP " + row.mrp + " / " + row.selling_price + " / On hand " + row.qty_on_hand + " / ID " + row.id;
-            return row.article + " / " + row.color + " / " + row.size + " / " + row.selling_price + " / On hand " + row.qty_on_hand;
+            // return row.article + " / " + row.color + " / " + row.size + " / " + row.selling_price + " / On hand " + row.qty_on_hand;
+            return row.article + " / " + row.color + " / " + row.size + " / " + row.selling_price + " / " + row.qty_on_hand;
           },
           onPick: function (row) {
             fillItem(rowOf(inputEl), row);
