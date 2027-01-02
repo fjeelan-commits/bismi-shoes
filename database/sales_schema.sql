@@ -139,3 +139,14 @@ CREATE TABLE IF NOT EXISTS sales_hold_lines (
   CONSTRAINT fk_hlines_hold FOREIGN KEY (hold_id) REFERENCES sales_hold (id) ON DELETE CASCADE,
   CONSTRAINT fk_hlines_item FOREIGN KEY (item_id) REFERENCES item_master (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS daily_cash_close (
+  id INT NOT NULL AUTO_INCREMENT,
+  cash_date DATE NOT NULL,
+  counted_cash DECIMAL(12,2) NULL,
+  opening_cash DECIMAL(12,2) NULL,
+  crt_date DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+  upd_date DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_daily_cash_date (cash_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

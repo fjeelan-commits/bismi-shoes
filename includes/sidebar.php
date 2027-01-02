@@ -5,7 +5,7 @@
     $masterPages = array('supplier-master.php', 'customer-master.php', 'salesman-master.php', 'name-master.php', 'addless-master.php', 'item-master.php', 'expense-master.php', 'receipt-master.php');
     $mastersOpen = in_array($currentPage, $masterPages, true);
     $purchaseOpen = in_array($currentPage, array('purchase-entry.php', 'purchase-list.php', 'purchase-print.php', 'purchase-return-entry.php', 'purchase-return-list.php', 'purchase-return-print.php'), true);
-    $salesReportPages = array('day-wise-sales.php', 'day-wise-reports.php');
+    $salesReportPages = array('daily-sales.php', 'day-wise-sales.php', 'day-wise-reports.php');
     $salesReportOpen = in_array($currentPage, $salesReportPages, true);
     $salesOpen = in_array($currentPage, array('sales-entry.php', 'sales-list.php', 'sales-print.php'), true) || $salesReportOpen;
     $paymentOpen = in_array($currentPage, array('payment-entry.php', 'payment-list.php', 'payment-print.php', 'payment-ledger.php'), true);
